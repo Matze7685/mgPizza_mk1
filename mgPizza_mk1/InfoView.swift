@@ -205,7 +205,8 @@ enum Changelog {
     }
 
     static let entries: [Entry] = [
-        Entry(version: "1.12", builds: "87", date: "29.11.26", title: "Feinschliff", changes: [
+        Entry(version: "1.12", builds: "87–89", date: "29.11.26", title: "Feinschliff", changes: [
+            "Xcode-Warnung beim Anlass-Tab behoben (Navigation zum Anlass hängt jetzt am Navigationsstapel)",
             "Einkaufsliste nach Supermarkt: gleiche Zutaten aus Teig, Sauce und Belag in einer Zeile zusammengezählt, sortiert nach Gemüse, Kühlregal, Fleisch, Dosen, Trockenware (Umschalter „Nach Rezept“ bleibt)",
             "Rezept löschen nur noch mit Rückfrage, alternativ archivieren",
             "Rezeptliste: Filter Rund/Detroit, Suche und Archiv für alte Rezepte",
