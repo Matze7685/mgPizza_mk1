@@ -11,6 +11,8 @@ struct SettingsView: View {
     @AppStorage(AppKeys.doughSpeak) private var doughSpeak = false
     @AppStorage(AppKeys.showDoughStatus) private var showDoughStatus = true
     @AppStorage(AppKeys.mixerCapacity) private var mixerCapacity: Double = 2500
+    @AppStorage(WaterTemperature.targetKey) private var doughTarget: Double = 24
+    @AppStorage(WaterTemperature.frictionKey) private var mixerFriction: Double = 10
     @AppStorage(AppKeys.foldColumns) private var foldColumns = 2
     @AppStorage(AppKeys.foldShowNext) private var foldShowNext = false
     @AppStorage(AppKeys.showIntro) private var showIntro = true
@@ -32,10 +34,12 @@ struct SettingsView: View {
             }
             Section {
                 Stepper("Max. dough per batch: \(Int(mixerCapacity)) g", value: $mixerCapacity, in: 500...10000, step: 100)
+                Stepper("Dough after kneading: \(Int(doughTarget)) °C", value: $doughTarget, in: 18...30)
+                Stepper("Mixer friction heat: \(Int(mixerFriction)) °C", value: $mixerFriction, in: 0...25)
             } header: {
                 Text("Mixer")
             } footer: {
-                Text("Larger recipes are split into several batches (ingredients and knead timer).")
+                Text("Larger recipes are split into several batches (ingredients and knead timer). Water temperature = 3 × dough temperature − 2 × kitchen − friction heat. If the dough comes out warmer than planned, raise the friction heat.")
             }
             Section {
                 Toggle("Announce dough timers on speaker", isOn: $doughSpeak)

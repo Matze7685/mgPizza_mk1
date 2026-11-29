@@ -46,6 +46,9 @@ Rezeptdetail: nur Bereich der aktuellen Phase aufgeklappt, Tipps/Feedback/Rezept
 - `Shared/HomeAssistant.swift` – Raumtemperatur aus Home Assistant (REST `/api/states/<sensor>`, Token im Schlüsselbund): „Übernehmen“ bei der Raumtemperatur im neuen Rezept, Hinweis bei ≥ 2 °C Abweichung während Kühlschrank/Raumgare (`RoomTemperatureRow`). Der Fühler steht im Gare-Raum (Büro), nicht am Ofen.
 - Gästeseite: Allergien/Vorlieben (`GuestOrder.diet`, Ankreuzen + Freitext, pro Name im localStorage gemerkt); App zeigt sie mit der Anmerkung rot in der geteilten Ansicht (`PrepItem.warning`) und bei den Bestellungen.
 - Ofen: `OvenMonitor.history` (alle 5 s, 2 h) → Aufheizkurve (Swift Charts) und `readyDate` (Ausgleichsgerade der letzten 4 Min.); Live Activity „oven“ über `PizzaActivityAttributes` mit optionalen Feldern `temperature`/`target`.
+- Einkaufsliste: Ansicht „Nach Supermarkt“ (`ShoppingMerge`, `ShoppingAisle` in ShoppingListView.swift, Stichwortliste) fasst gleiche Namen quellenübergreifend zusammen und summiert Mengen; „Nach Rezept“ wie früher (AppStorage `shoppingByAisle`).
+- Rezeptliste: Stil-Filter (`recipeStyleFilter`), Suche, Archiv = UIDs in AppStorage `recipeArchive` (nicht in der Datenbank); Löschen nur mit Rückfrage.
+- Wassertemperatur (`WaterTemperature` in HomeAssistant.swift): 3 × Zielteig − 2 × Küche − Reibung (Einstellungen › Knetmaschine); Küche aus HA-Sensor `haKitchenEntity` oder von Hand. Teig wird in der Küche geknetet, im Büro gegart.
 - `Styles/Theme.swift` – gemeinsame Farben; Akzentfarbe (Assets › AccentColor) Tomatenrot wie die Gästeseite.
 - Tests: Target `mgPizza_mk1Tests` (Swift Testing, ⌘U) mit Teigberechnung, Durchgängen, Belag und Anlass-Status.
 - Datenbankfehler beim Start: kein Absturz mehr, die App läuft dann im Speicher und zeigt oben einen roten Hinweis (`StoreProblem`).

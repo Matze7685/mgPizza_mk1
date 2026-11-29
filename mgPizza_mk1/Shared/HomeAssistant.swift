@@ -27,12 +27,17 @@ enum HomeAssistantError: LocalizedError {
 enum HomeAssistant {
     static let urlKey = "haURL"
     static let entityKey = "haRoomEntity"
+    /// Fühler in der Küche (dort wird geknetet) für die Wassertemperatur; leer = Küchentemperatur von Hand
+    static let kitchenEntityKey = "haKitchenEntity"
     /// Ab dieser Abweichung zur geplanten Raumtemperatur gibt es einen Hinweis
     static let warnDelta: Double = 2
 
     static var baseURL: String { (UserDefaults.standard.string(forKey: urlKey) ?? "").trimmingCharacters(in: .whitespaces) }
     static var entity: String { (UserDefaults.standard.string(forKey: entityKey) ?? "").trimmingCharacters(in: .whitespaces) }
-    static var isConfigured: Bool { !baseURL.isEmpty && !entity.isEmpty && !(Keychain.read(Keychain.haToken) ?? "").isEmpty }
+    static var kitchenEntity: String { (UserDefaults.standard.string(forKey: kitchenEntityKey) ?? "").trimmingCharacters(in: .whitespaces) }
+    private static var hasConnection: Bool { !baseURL.isEmpty && !(Keychain.read(Keychain.haToken) ?? "").isEmpty }
+    static var isConfigured: Bool { hasConnection && !entity.isEmpty }
+    static var hasKitchenSensor: Bool { hasConnection && !kitchenEntity.isEmpty }
 
     struct Reading {
         var celsius: Double
@@ -41,7 +46,12 @@ enum HomeAssistant {
     }
 
     /// Aktueller Wert des Raumfühlers in °C (°F wird umgerechnet)
-    static func roomTemperature() async throws -> Reading {
+    static func roomTemperature() async throws -> Reading { try await temperature(of: entity) }
+
+    /// Küchenfühler (für die Wassertemperatur beim Kneten)
+    static func kitchenTemperature() async throws -> Reading { try await temperature(of: kitchenEntity) }
+
+    static func temperature(of entity: String) async throws -> Reading {
         let token = Keychain.read(Keychain.haToken) ?? ""
         var base = baseURL
         while base.hasSuffix("/") { base.removeLast() }
@@ -104,6 +114,7 @@ enum Keychain {
 struct HomeAssistantSettingsView: View {
     @AppStorage(HomeAssistant.urlKey) private var address = ""
     @AppStorage(HomeAssistant.entityKey) private var entity = ""
+    @AppStorage(HomeAssistant.kitchenEntityKey) private var kitchenEntity = ""
     @State private var token = Keychain.read(Keychain.haToken) ?? ""
     @State private var result: String?
     @State private var isTesting = false
@@ -117,8 +128,10 @@ struct HomeAssistantSettingsView: View {
                     .textInputAutocapitalization(.never).autocorrectionDisabled()
                 TextField("Room sensor", text: $entity, prompt: Text("sensor.office_temperature"))
                     .textInputAutocapitalization(.never).autocorrectionDisabled()
+                TextField("Kitchen sensor (optional)", text: $kitchenEntity, prompt: Text("sensor.kitchen_temperature"))
+                    .textInputAutocapitalization(.never).autocorrectionDisabled()
             } footer: {
-                Text("Token: in Home Assistant tap your profile → Security → Long-lived access tokens → Create token. Sensor: Settings → Devices & services → Entities, copy the entity ID of the temperature sensor in the room where the dough proofs.")
+                Text("Token: in Home Assistant tap your profile → Security → Long-lived access tokens → Create token. Sensor: Settings → Devices & services → Entities, copy the entity ID of the temperature sensor in the room where the dough proofs. The kitchen sensor (where you knead) is used for the water temperature.")
             }
             Section {
                 Button(isTesting ? "Reading …" : "Test", systemImage: "thermometer.medium") { Task { await test() } }
@@ -138,7 +151,12 @@ struct HomeAssistantSettingsView: View {
         defer { isTesting = false }
         do {
             let reading = try await HomeAssistant.roomTemperature()
-            result = "✅ \(reading.name): \(reading.celsius.formatted(.number.precision(.fractionLength(1)))) °C"
+            var text = "✅ \(reading.name): \(reading.celsius.formatted(.number.precision(.fractionLength(1)))) °C"
+            if HomeAssistant.hasKitchenSensor {
+                let kitchen = try await HomeAssistant.kitchenTemperature()
+                text += "\n✅ \(kitchen.name): \(kitchen.celsius.formatted(.number.precision(.fractionLength(1)))) °C"
+            }
+            result = text
         } catch {
             result = "⚠️ " + error.localizedDescription
         }
@@ -202,6 +220,60 @@ struct RoomTemperatureRow: View {
                 if reading == nil { self.error = error.localizedDescription }
             }
             try? await Task.sleep(for: .seconds(300))
+        }
+    }
+}
+
+// MARK: - Wassertemperatur
+
+/// Wie warm das Wasser sein muss, damit der Teig nach dem Kneten die Zieltemperatur hat.
+/// Faustregel: Wasser = 3 × Zielteig − Mehl − Küche − Reibungswärme der Knetmaschine; das Mehl hat Küchentemperatur.
+enum WaterTemperature {
+    static let targetKey = "doughTargetTemp"
+    static let frictionKey = "mixerFriction"
+    static let kitchenKey = "kitchenTemp"
+
+    static func water(target: Double, kitchen: Double, friction: Double) -> Double {
+        3 * target - 2 * kitchen - friction
+    }
+}
+
+/// Im Rezept unter „Zutaten abwiegen“: empfohlene Wassertemperatur (Küche aus Home Assistant oder von Hand)
+struct WaterTemperatureRow: View {
+    @AppStorage(WaterTemperature.targetKey) private var target: Double = 24
+    @AppStorage(WaterTemperature.frictionKey) private var friction: Double = 10
+    @AppStorage(WaterTemperature.kitchenKey) private var manualKitchen: Double = 21
+    @State private var measured: Double?
+
+    private var kitchen: Double { measured ?? manualKitchen }
+
+    var body: some View {
+        let water = WaterTemperature.water(target: target, kitchen: kitchen, friction: friction)
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Label("Water temperature", systemImage: "drop.degreesign")
+                Spacer()
+                Text("\(Int(min(max(water, 0), 45).rounded())) °C").bold().foregroundStyle(.blue)
+            }
+            Group {
+                if measured != nil {
+                    Text("Kitchen \(kitchen.formatted(.number.precision(.fractionLength(1)))) °C (Home Assistant) → dough ≈ \(Int(target)) °C after kneading")
+                } else {
+                    Stepper("Kitchen \(Int(manualKitchen)) °C → dough ≈ \(Int(target)) °C after kneading", value: $manualKitchen, in: 10...35)
+                }
+            }
+            .font(.caption).foregroundStyle(.secondary)
+            if water < 4 {
+                Text("Use ice-cold water from the fridge, add a few ice cubes if needed.")
+                    .font(.caption).foregroundStyle(.orange)
+            } else if water > 40 {
+                Text("Not warmer than 40 °C – otherwise the yeast suffers. The dough will then just be a bit cooler.")
+                    .font(.caption).foregroundStyle(.orange)
+            }
+        }
+        .task {
+            guard HomeAssistant.hasKitchenSensor else { return }
+            measured = try? await HomeAssistant.kitchenTemperature().celsius
         }
     }
 }

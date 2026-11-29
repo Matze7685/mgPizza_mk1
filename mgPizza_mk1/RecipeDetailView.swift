@@ -177,6 +177,7 @@ struct RecipeDetailView: View {
                 }
                 .foregroundStyle(.primary)
             }
+            WaterTemperatureRow()
             if recipeData.batchCount > 1 {
                 HStack {
                     Text("Total (all batches)")

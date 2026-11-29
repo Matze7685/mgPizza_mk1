@@ -7812,16 +7812,6 @@
         }
       }
     },
-    "Token: in Home Assistant tap your profile → Security → Long-lived access tokens → Create token. Sensor: Settings → Devices & services → Entities, copy the entity ID of the temperature sensor in the room where the dough proofs." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Token: In Home Assistant auf dein Profil → Sicherheit → Langlebige Zugriffstoken → Token erstellen. Sensor: Einstellungen → Geräte & Dienste → Entitäten, dort die Entitäts-ID des Temperaturfühlers im Raum kopieren, in dem der Teig geht."
-          }
-        }
-      }
-    },
     "Reading …" : {
       "localizations" : {
         "de" : {
@@ -8018,6 +8008,316 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bereit-Zeit wird geschätzt …"
+          }
+        }
+      }
+    },
+    "View" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ansicht"
+          }
+        }
+      }
+    },
+    "By aisle" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach Supermarkt"
+          }
+        }
+      }
+    },
+    "By recipe" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach Rezept"
+          }
+        }
+      }
+    },
+    "Fruit & vegetables" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obst & Gemüse"
+          }
+        }
+      }
+    },
+    "Dairy & cheese" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kühlregal & Käse"
+          }
+        }
+      }
+    },
+    "Meat, sausage & fish" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fleisch, Wurst & Fisch"
+          }
+        }
+      }
+    },
+    "Cans & jars" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dosen & Gläser"
+          }
+        }
+      }
+    },
+    "Baking & dry goods" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Backen & Trockenware"
+          }
+        }
+      }
+    },
+    "All" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle"
+          }
+        }
+      }
+    },
+    "Search recipes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rezepte suchen"
+          }
+        }
+      }
+    },
+    "Clear" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Löschen"
+          }
+        }
+      }
+    },
+    "Archive (%lld)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archiv (%lld)"
+          }
+        }
+      }
+    },
+    "Archived recipes are hidden from the list but still count for the pizza counter and the best-rated templates." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archivierte Rezepte sind aus der Liste ausgeblendet, zählen aber weiter für den Pizzazähler und die bestbewerteten Vorlagen."
+          }
+        }
+      }
+    },
+    "Delete recipe?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rezept löschen?"
+          }
+        }
+      }
+    },
+    "Delete “%@”" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ löschen"
+          }
+        }
+      }
+    },
+    "Archive instead" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stattdessen archivieren"
+          }
+        }
+      }
+    },
+    "The recipe is deleted together with its rating, notes and timers. This cannot be undone." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Rezept wird samt Bewertung, Notizen und Timern gelöscht. Das lässt sich nicht rückgängig machen."
+          }
+        }
+      }
+    },
+    "Archive" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archivieren"
+          }
+        }
+      }
+    },
+    "Use %lld pizzas from the current event" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Pizzen vom aktuellen Anlass übernehmen"
+          }
+        }
+      }
+    },
+    "Use %lld pizzas from “%@”" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld Pizzen von „%2$@“ übernehmen"
+          }
+        }
+      }
+    },
+    "Kitchen sensor (optional)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Küchensensor (optional)"
+          }
+        }
+      }
+    },
+    "sensor.kitchen_temperature" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sensor.kueche_temperatur"
+          }
+        }
+      }
+    },
+    "Token: in Home Assistant tap your profile → Security → Long-lived access tokens → Create token. Sensor: Settings → Devices & services → Entities, copy the entity ID of the temperature sensor in the room where the dough proofs. The kitchen sensor (where you knead) is used for the water temperature." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Token: In Home Assistant auf dein Profil → Sicherheit → Langlebige Zugriffstoken → Token erstellen. Sensor: Einstellungen → Geräte & Dienste → Entitäten, dort die Entitäts-ID des Temperaturfühlers im Raum kopieren, in dem der Teig geht. Der Küchensensor (dort wird geknetet) wird für die Wassertemperatur genutzt."
+          }
+        }
+      }
+    },
+    "Water temperature" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wassertemperatur"
+          }
+        }
+      }
+    },
+    "Kitchen %@ °C (Home Assistant) → dough ≈ %lld °C after kneading" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Küche %1$@ °C (Home Assistant) → Teig ≈ %2$lld °C nach dem Kneten"
+          }
+        }
+      }
+    },
+    "Kitchen %lld °C → dough ≈ %lld °C after kneading" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Küche %1$lld °C → Teig ≈ %2$lld °C nach dem Kneten"
+          }
+        }
+      }
+    },
+    "Use ice-cold water from the fridge, add a few ice cubes if needed." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eiskaltes Wasser aus dem Kühlschrank nehmen, bei Bedarf ein paar Eiswürfel dazu."
+          }
+        }
+      }
+    },
+    "Not warmer than 40 °C – otherwise the yeast suffers. The dough will then just be a bit cooler." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht wärmer als 40 °C, sonst leidet die Hefe. Der Teig wird dann etwas kühler."
+          }
+        }
+      }
+    },
+    "Dough after kneading: %lld °C" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teig nach dem Kneten: %lld °C"
+          }
+        }
+      }
+    },
+    "Mixer friction heat: %lld °C" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reibungswärme der Knetmaschine: %lld °C"
+          }
+        }
+      }
+    },
+    "Larger recipes are split into several batches (ingredients and knead timer). Water temperature = 3 × dough temperature − 2 × kitchen − friction heat. If the dough comes out warmer than planned, raise the friction heat." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Größere Rezepte werden in mehrere Durchgänge aufgeteilt (Zutaten und Knet-Timer). Wassertemperatur = 3 × Teigtemperatur − 2 × Küche − Reibungswärme. Wird der Teig wärmer als geplant, die Reibungswärme erhöhen."
           }
         }
       }
