@@ -14,6 +14,8 @@ final class AppRouter: ObservableObject {
 
     @Published var selectedTab: MainTab = .activity
     @Published var openRecipe: RecipeSetupData?
+    /// Geöffneter Anlass (Ziel hängt am NavigationStack in MainView, nicht in der Liste)
+    @Published var openEvening: GuestEvening?
     /// Sheet „Neues Rezept“ öffnen
     @Published var showNewRecipe = false
     /// Diesen Anlass im Tab „Anlass“ öffnen

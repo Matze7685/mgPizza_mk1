@@ -18,7 +18,7 @@ struct EventsView: View {
     @State private var evenings: [GuestEvening] = []
     @State private var showingNew = false
     @State private var created: GuestEvening?
-    @State private var openEvening: GuestEvening?
+    @ObservedObject private var router = AppRouter.shared
     @State private var deleting: GuestEvening?
 
     private var upcoming: [GuestEvening] { evenings.filter { !$0.isPast }.sorted { $0.date < $1.date } }
@@ -53,12 +53,9 @@ struct EventsView: View {
                 Text("Which pizzas can be chosen, toppings per pizza, extra amounts and settings of the guest page.")
             }
         }
-        .navigationDestination(item: $openEvening) { evening in
-            EventDetailView(evening: evening)
-        }
         .sheet(isPresented: $showingNew, onDismiss: {
             // Nach dem Anlegen direkt in den neuen Anlass
-            if let created { openEvening = created; self.created = nil }
+            if let created { router.openEvening = created; self.created = nil }
         }) {
             NewEventSheet { title, date, text, fixed in
                 var evening = GuestEvening(id: GuestEvenings.newID(), title: title, date: date, intro: text)
@@ -85,18 +82,18 @@ struct EventsView: View {
             MenuPizza.seedMoreIfNeeded(into: modelContext)
             MenuPizza.addGratedCheeseIfNeeded(into: modelContext)
         }
-        .onChange(of: openEvening) { _, open in if open == nil { reload() } }
+        .onChange(of: router.openEvening) { _, open in if open == nil { reload() } }
         // Schnellaktion „Bestellungen“: aktuellen Anlass öffnen
         .onReceive(AppRouter.shared.$openEventID) { id in
             guard let id, !id.isEmpty else { return }
             reload()
-            if let evening = evenings.first(where: { $0.id == id }) { openEvening = evening }
+            if let evening = evenings.first(where: { $0.id == id }) { router.openEvening = evening }
             AppRouter.shared.openEventID = nil
         }
     }
 
     private func row(_ evening: GuestEvening) -> some View {
-        Button { openEvening = evening } label: {
+        Button { router.openEvening = evening } label: {
             HStack(spacing: 12) {
                 VStack(spacing: 0) {
                     Text(evening.date.formatted(.dateTime.day())).font(.title2.bold())

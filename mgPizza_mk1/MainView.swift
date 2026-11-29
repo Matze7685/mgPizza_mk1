@@ -89,6 +89,10 @@ struct MainView: View {
             .navigationDestination(item: $router.openRecipe) { recipe in
                 RecipeDetailView(recipeData: recipe)
             }
+            // Anlass: Ziel hier am Stack statt in der Liste (Listen/Tabs sind „lazy“, dort warnt SwiftUI)
+            .navigationDestination(item: $router.openEvening) { evening in
+                EventDetailView(evening: evening)
+            }
             .onAppear {
                 SeedImporter.importIfNeeded(into: modelContext)
                 DoughAnnouncer.shared.start(context: modelContext)
