@@ -71,6 +71,7 @@ struct MainView: View {
                     moveTimersToDynamicIsland()
                     AppRouter.updateShortcuts()
                     WidgetSnapshot.update(context: modelContext)
+                    Backup.autoBackupIfDue()   // höchstens einmal am Tag
                 }
             }
             .toolbar {
@@ -145,6 +146,8 @@ extension MainView {
                 manager.startKnead(recipe, title: recipe.kneadTitle(step), end: end)
             }
         }
+        // Ofentemperatur (nur solange der Ooni-Hub verbunden ist); Start geht nur im Vordergrund
+        OvenMonitor.shared.refreshLiveActivity(force: true)
     }
 }
 

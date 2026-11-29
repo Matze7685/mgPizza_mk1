@@ -57,12 +57,31 @@ struct SauceDetailView: View {
     @Environment(\.modelContext) private var modelContext
     @Bindable var sauce: SauceRecipe
     @State private var isShowingShoppingPicker = false
+    @Query private var menuPizzas: [MenuPizza]
+    @AppStorage(AppKeys.menuTitle) private var eventTitle = ""
+
+    /// Pizzen mit Tomatensauce im aktuellen Anlass (Bestellungen bzw. feste Mengen)
+    private var eventSauceCount: Int {
+        let ordered = menuPizzas.filter { ($0.isOnMenu || $0.isGuestCustom) && $0.orderCount > 0 }
+        let withSauce = ordered.filter { pizza in pizza.toppings.contains { MenuPizza.isTomatoSauce($0.name) } }
+        return withSauce.reduce(0) { $0 + $1.orderCount }
+    }
 
     var body: some View {
         Form {
             Section {
                 TextField("Name", text: $sauce.name)
                 Stepper("Pizzas: \(Int(sauce.pizzaCount))", value: $sauce.pizzaCount, in: 1...60)
+                // Anzahl aus dem aktuellen Anlass übernehmen (nur Pizzen mit Tomatensauce)
+                if eventSauceCount > 0 && Int(sauce.pizzaCount) != eventSauceCount {
+                    Button {
+                        sauce.pizzaCount = Double(min(60, eventSauceCount))
+                    } label: {
+                        Label(eventTitle.isEmpty ? String(localized: "Use \(eventSauceCount) pizzas from the current event")
+                                                 : String(localized: "Use \(eventSauceCount) pizzas from “\(eventTitle)”"),
+                              systemImage: "calendar.badge.checkmark")
+                    }
+                }
                 VStack(alignment: .leading) {
                     Text("Sauce per Pizza: \(Int(sauce.gramsPerPizza)) g")
                     Slider(value: $sauce.gramsPerPizza, in: 40...150, step: 5)

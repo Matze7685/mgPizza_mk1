@@ -41,6 +41,8 @@ struct GuestEvening: Codable, Identifiable, Hashable {
     var guests: [String] = []
     var closed: Bool = false
     var orderCount: Int?
+    /// Anzahl bestellter Pizzen (bei der letzten Abholung), für die Übersicht
+    var pizzaCount: Int?
     var publishedAt: Date?
     /// Pizzen, die bei diesem Anlass nicht auf der Karte stehen (Namen)
     var hiddenPizzas: [String]?
@@ -80,6 +82,7 @@ enum GuestEvenings {
         if let i = list.firstIndex(where: { $0.id == evening.id }) {
             var merged = evening
             merged.orderCount = evening.orderCount ?? list[i].orderCount
+            merged.pizzaCount = evening.pizzaCount ?? list[i].pizzaCount
             merged.publishedAt = evening.publishedAt ?? list[i].publishedAt
             list[i] = merged
         } else {
@@ -132,10 +135,12 @@ struct GuestOrder: Codable, Identifiable {
     var guest: String
     var lines: [Line]
     var note: String?
+    /// Allergien und Vorlieben des Gastes (Gästeseite, z. B. „Laktosefrei“, „Nussallergie“)
+    var diet: [String]?
     /// Nur lokal aus dem Server-Dokument gesetzt: Bestellung ist an ein Gästegerät gebunden
     var claimed: Bool? = nil
     var id: String { guest }
-    private enum CodingKeys: String, CodingKey { case guest, lines, note }
+    private enum CodingKeys: String, CodingKey { case guest, lines, note, diet }
 }
 
 /// Anonyme Firebase-Anmeldung des Gastgebers (einmal pro App-Installation, ohne Eingabe). Die Kennung (uid) steht als `hostUid`

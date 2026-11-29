@@ -48,14 +48,35 @@ final class LiveActivityManager {
         return nil
     }
 
+    // MARK: Ofen (Ooni-Hub)
+    /// Darf nur im Vordergrund neu gestartet werden; im Hintergrund wird eine laufende nur aktualisiert
+    func showOven(temperature: Double, target: Double, ready: Date?, reached: Bool) {
+        let title = reached ? String(localized: "Oven is ready 🔥") : String(localized: "Oven heating up")
+        let subtitle: String
+        if let ready {
+            subtitle = String(localized: "Target \(Int(target)) °C · ready ≈ \(ready.formatted(date: .omitted, time: .shortened))")
+        } else {
+            subtitle = String(localized: "Target \(Int(target)) °C")
+        }
+        show(id: "oven", state: .init(title: title, subtitle: subtitle, endDate: ready ?? Date(), symbol: "flame.fill",
+                                      temperature: Int(temperature), target: Int(target), hasCountdown: ready != nil),
+             staleAfter: 120)
+    }
+
+    var isOvenShown: Bool { activity(id: "oven") != nil }
+
+    func endOven() { end(id: "oven") }
+
     // MARK: Intern
     private func activity(id: String) -> Activity<PizzaActivityAttributes>? {
         Activity<PizzaActivityAttributes>.activities.first { $0.attributes.id == id }
     }
 
-    private func show(id: String, state: PizzaActivityAttributes.ContentState) {
+    /// `staleAfter`: Sekunden ab jetzt, nach denen die Anzeige als veraltet gilt (Ofen); sonst kurz nach dem Ende
+    private func show(id: String, state: PizzaActivityAttributes.ContentState, staleAfter: TimeInterval? = nil) {
         guard enabled else { return }
-        let content = ActivityContent(state: state, staleDate: state.endDate.addingTimeInterval(60))
+        let stale = staleAfter.map { Date().addingTimeInterval($0) } ?? state.endDate.addingTimeInterval(60)
+        let content = ActivityContent(state: state, staleDate: stale)
         if let existing = activity(id: id) {
             Task { await existing.update(content) }
         } else {

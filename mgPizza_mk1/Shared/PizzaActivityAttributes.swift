@@ -16,8 +16,13 @@ nonisolated struct PizzaActivityAttributes: ActivityAttributes {
         var subtitle: String       // Rezeptname
         var endDate: Date
         var symbol: String         // SF Symbol
+        /// Nur beim Ofen: aktuelle Temperatur und Ziel in °C (dann zeigt die Insel die Temperatur statt nur den Countdown)
+        var temperature: Int? = nil
+        var target: Int? = nil
+        /// Ofen: Countdown bis „bereit“ nur, wenn eine Vorhersage da ist
+        var hasCountdown: Bool? = nil
     }
 
-    /// "knead-<Rezept-UUID>" oder Rezept-UUID
+    /// "knead-<Rezept-UUID>", Rezept-UUID oder "oven"
     var id: String
 }

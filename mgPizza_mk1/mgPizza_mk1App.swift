@@ -66,6 +66,8 @@ struct mgPizza_mk1App: App {
     @ObservedObject private var ovenMonitor = OvenMonitor.shared
 
     var sharedModelContainer: ModelContainer = {
+        // Vorgemerkte Datensicherung einspielen, solange die Datenbank noch nicht geöffnet ist
+        Backup.applyPendingRestore()
         let schema = Schema([
             RecipeSetupData.self,
             SauceRecipe.self,

@@ -134,6 +134,7 @@ struct EventsView: View {
         }
         var parts = [String(localized: "\(evening.guests.count) guests")]
         if let count = evening.orderCount { parts.append(String(localized: "\(count) orders")) }
+        if let pizzas = evening.pizzaCount, pizzas > 0 { parts.append(String(localized: "\(pizzas) pizzas")) }
         if evening.publishedAt == nil {
             parts.append(String(localized: "not published"))
         } else if evening.closed {
@@ -559,6 +560,13 @@ struct EventDetailView: View {
                     Text(order.lines.map { "\($0.count)× \($0.name)" + ($0.custom.map { " (\($0.map(\.name).joined(separator: ", ")))" } ?? "") + (($0.extra ?? []).isEmpty ? "" : " + \($0.extra!.joined(separator: ", "))") + ($0.without.isEmpty ? "" : " (\(String(localized: "without")) \($0.without.joined(separator: ", ")))") }
                         .joined(separator: ", "))
                         .font(.caption).foregroundStyle(.secondary)
+                    if let diet = order.diet, !diet.isEmpty {
+                        Label(diet.joined(separator: ", "), systemImage: "exclamationmark.triangle.fill")
+                            .font(.caption.weight(.semibold)).foregroundStyle(.red)
+                    }
+                    if let note = order.note?.trimmingCharacters(in: .whitespacesAndNewlines), !note.isEmpty {
+                        Label(note, systemImage: "text.bubble").font(.caption).foregroundStyle(.secondary)
+                    }
                 }
                 .swipeActions {
                     Button("Delete order", systemImage: "trash", role: .destructive) { deletingOrder = order.guest }
@@ -674,6 +682,13 @@ struct EventDetailView: View {
         // Feste Mengen wiederherstellen
         if let counts = evening.fixedCounts {
             for pizza in pizzas where !pizza.isGuestCustom { pizza.orderCount = counts[pizza.name] ?? 0 }
+        } else {
+            // Zuletzt abgeholte Gästebestellungen dieses Anlasses sofort wieder einsetzen (auch offline und bei vergangenen Anlässen)
+            let saved = PrepQueueStore.orders(event: evening.id)
+            if !saved.isEmpty {
+                orders = saved
+                MenuPizza.apply(orders: saved, to: available, context: modelContext)
+            }
         }
         fixedExtrasJSON = Self.encode(evening.fixedExtras ?? [:])
         if evening.isFixed { syncFixedExtras() }
@@ -838,6 +853,7 @@ struct EventDetailView: View {
             PrepQueueStore.saveOrders(orders, event: eventID)   // für die geteilte Ansicht (Gästenamen)
             var saved = current
             saved.orderCount = orders.count
+            saved.pizzaCount = orders.flatMap(\.lines).reduce(0) { $0 + $1.count }
             GuestEvenings.upsert(saved)
             // Ohne Online-Bestellungen bleiben von Hand eingetragene Zahlen stehen
             if !orders.isEmpty {

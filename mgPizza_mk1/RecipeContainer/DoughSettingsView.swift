@@ -226,6 +226,7 @@ struct DoughSettingsView: View {
                 Stepper("Fridge Temperature: \(Int(recipe.coolTemp)) °C", value: $recipeSetupData.coolTemp, in: 1...10)
                 VStack(alignment: .leading, spacing: 4) {
                     Stepper("Room Temperature: \(Int(recipe.roomTemp)) °C", value: $recipeSetupData.roomTemp, in: 10...30)
+                    RoomTemperatureRow(planned: recipe.roomTemp) { recipeSetupData.roomTemp = min(30, max(10, $0)) }
                     InlineDoughWarning(recipe: recipe, field: .room)
                 }
             }

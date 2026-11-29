@@ -177,6 +177,7 @@ struct RecipeDetailView: View {
                 }
                 .foregroundStyle(.primary)
             }
+            WaterTemperatureRow()
             if recipeData.batchCount > 1 {
                 HStack {
                     Text("Total (all batches)")
@@ -219,6 +220,10 @@ struct RecipeDetailView: View {
                     Label(recipeData.shapingText, systemImage: recipeData.isDetroit ? "square.grid.2x2" : "circle.grid.3x3")
                         .font(.callout)
                         .foregroundStyle(.secondary)
+                }
+                // Raumfühler (Home Assistant): weicht die Temperatur dort von der geplanten ab, gibt es einen Hinweis
+                if recipeData.phase() == .fridge || recipeData.phase() == .room {
+                    RoomTemperatureRow(planned: recipeData.roomTemp)
                 }
                 Button("Stop timer", systemImage: "stop.circle", role: .destructive) {
                     recipeData.stopTimers()

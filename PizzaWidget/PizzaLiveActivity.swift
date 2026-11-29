@@ -30,8 +30,19 @@ struct PizzaLiveActivity: Widget {
                     Text(context.state.subtitle).font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
-                countdown(context.state.endDate)
-                    .font(.system(.title, design: .rounded).weight(.semibold))
+                if let temperature = context.state.temperature {
+                    VStack(alignment: .trailing, spacing: 0) {
+                        Text("\(temperature) °C")
+                            .font(.system(.title, design: .rounded).weight(.bold)).monospacedDigit()
+                            .foregroundStyle(ovenColor(context.state))
+                        if context.state.hasCountdown == true {
+                            countdown(context.state.endDate).font(.caption)
+                        }
+                    }
+                } else {
+                    countdown(context.state.endDate)
+                        .font(.system(.title, design: .rounded).weight(.semibold))
+                }
             }
             .padding()
             .activityBackgroundTint(Color.black.opacity(0.6))
@@ -44,8 +55,14 @@ struct PizzaLiveActivity: Widget {
                         .foregroundStyle(.orange)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    countdown(context.state.endDate)
-                        .font(.system(.title2, design: .rounded).weight(.semibold))
+                    if let temperature = context.state.temperature {
+                        Text("\(temperature) °C")
+                            .font(.system(.title2, design: .rounded).weight(.bold)).monospacedDigit()
+                            .foregroundStyle(ovenColor(context.state))
+                    } else {
+                        countdown(context.state.endDate)
+                            .font(.system(.title2, design: .rounded).weight(.semibold))
+                    }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(alignment: .leading) {
@@ -58,17 +75,29 @@ struct PizzaLiveActivity: Widget {
                 Image(systemName: context.state.symbol)
                     .foregroundStyle(.orange)
             } compactTrailing: {
-                // Feste Breite: Ohne sie reserviert iOS zu wenig Platz, der Countdown bricht
-                // senkrecht um bzw. wird zu „2:…“ abgeschnitten.
-                countdown(context.state.endDate)
-                    .font(.system(.body, design: .rounded).weight(.semibold))
-                    .foregroundStyle(.orange)
-                    .frame(width: compactWidth(context.state.endDate), alignment: .trailing)
+                if let temperature = context.state.temperature {
+                    Text("\(temperature)°")
+                        .font(.system(.body, design: .rounded).weight(.semibold)).monospacedDigit()
+                        .foregroundStyle(ovenColor(context.state))
+                } else {
+                    // Feste Breite: Ohne sie reserviert iOS zu wenig Platz, der Countdown bricht
+                    // senkrecht um bzw. wird zu „2:…“ abgeschnitten.
+                    countdown(context.state.endDate)
+                        .font(.system(.body, design: .rounded).weight(.semibold))
+                        .foregroundStyle(.orange)
+                        .frame(width: compactWidth(context.state.endDate), alignment: .trailing)
+                }
             } minimal: {
                 Image(systemName: context.state.symbol)
                     .foregroundStyle(.orange)
             }
         }
+    }
+
+    /// Ofen: grün, sobald das Ziel erreicht ist
+    private func ovenColor(_ state: PizzaActivityAttributes.ContentState) -> Color {
+        if let temperature = state.temperature, let target = state.target, temperature >= target { return .green }
+        return .orange
     }
 
     private func countdown(_ end: Date) -> some View {

@@ -22,6 +22,15 @@ struct PrepItem: Codable, Identifiable, Hashable {
     /// Nur bei „Eigene Pizza“: gewählte Zutaten
     var custom: [GuestEvent.Topping]? = nil
     var done = false
+    /// Allergien/Vorlieben und Anmerkung des Gastes (optional, damit ältere gespeicherte Reihenfolgen weiter laden)
+    var diet: [String]? = nil
+    var note: String? = nil
+
+    /// Hinweis für die Zubereitung: Allergien und Anmerkung
+    var warning: String? {
+        let parts = (diet ?? []) + [note?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""].filter { !$0.isEmpty }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
 
     static func == (a: PrepItem, b: PrepItem) -> Bool { a.id == b.id && a.done == b.done }
     func hash(into hasher: inout Hasher) { hasher.combine(id) }
@@ -69,7 +78,8 @@ enum PrepQueueStore {
             for (index, line) in order.lines.enumerated() where line.count > 0 {
                 for n in 0..<line.count {
                     items.append(PrepItem(id: "\(order.guest)|\(index)|\(line.name)|\(n)", guest: order.guest, pizza: line.name,
-                                          without: line.without, extra: line.extra ?? [], custom: line.custom))
+                                          without: line.without, extra: line.extra ?? [], custom: line.custom,
+                                          diet: order.diet, note: order.note))
                 }
             }
         }
@@ -241,6 +251,14 @@ struct OrdersFoldView: View {
                     Text(pizzaTitle(item)).font(.system(size: 22 * scale, weight: .semibold))
                         .foregroundStyle(item.guest.isEmpty ? .primary : .secondary)
                         .lineLimit(1).minimumScaleFactor(0.6)
+                    if let warning = item.warning {
+                        Label(warning, systemImage: "exclamationmark.triangle.fill")
+                            .font(.system(size: 17 * scale, weight: .semibold))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 10).padding(.vertical, 5)
+                            .background(.red, in: Capsule())
+                            .padding(.top, 4)
+                    }
                 }
                 ingredientGrid(item, scale: scale)
             }
@@ -450,6 +468,10 @@ struct OrdersFoldView: View {
                 Text("\(position). \(item.guest.isEmpty ? pizzaTitle(item) : item.guest)").font(.headline)
                 if !item.guest.isEmpty || !item.extra.isEmpty || !item.without.isEmpty {
                     Text(rowDetail(item)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                }
+                if let warning = item.warning {
+                    Label(warning, systemImage: "exclamationmark.triangle.fill")
+                        .font(.caption.weight(.semibold)).foregroundStyle(.red).lineLimit(1)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

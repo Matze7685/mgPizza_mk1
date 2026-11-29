@@ -14,30 +14,86 @@ struct RecipesView: View {
         var id: String { rawValue }
     }
 
+    enum StyleFilter: String, CaseIterable, Identifiable {
+        case all = "All"
+        case round = "Round"
+        case detroit = "Detroit"
+        var id: String { rawValue }
+    }
+
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \RecipeSetupData.createdAt, order: .reverse) private var recipes: [RecipeSetupData]
     @State private var sortMode: SortMode = .newest
+    @AppStorage("recipeStyleFilter") private var styleFilter: StyleFilter = .all
+    @State private var search = ""
     @State private var templateRecipe: RecipeSetupData?
+    @State private var deleting: RecipeSetupData?
+    @State private var showsArchive = false
+    /// Archivierte Rezepte (UIDs), nur ausgeblendet, nicht gelöscht. Liegt in den Einstellungen, damit die Datenbank unverändert bleibt.
+    @AppStorage("recipeArchive") private var archiveText = ""
+
+    private var archived: Set<String> { Set(archiveText.split(separator: ",").map(String.init)) }
+
+    private func isArchived(_ recipe: RecipeSetupData) -> Bool { archived.contains(recipe.uid.uuidString) }
+
+    private func setArchived(_ recipe: RecipeSetupData, _ on: Bool) {
+        var set = archived
+        if on { set.insert(recipe.uid.uuidString) } else { set.remove(recipe.uid.uuidString) }
+        withAnimation { archiveText = set.sorted().joined(separator: ",") }
+    }
 
     private var isShowingTemplate: Binding<Bool> {
         Binding { templateRecipe != nil } set: { if !$0 { templateRecipe = nil } }
     }
 
-    var sortedRecipes: [RecipeSetupData] {
+    /// Filter (Stil, Suche) und Sortierung; laufende Rezepte immer zuerst
+    private func filtered(_ list: [RecipeSetupData]) -> [RecipeSetupData] {
+        let text = search.trimmingCharacters(in: .whitespaces)
+        let matching = list.filter { recipe in
+            switch styleFilter {
+            case .all: break
+            case .round: if recipe.isDetroit { return false }
+            case .detroit: if !recipe.isDetroit { return false }
+            }
+            guard !text.isEmpty else { return true }
+            return [recipe.displayName, recipe.name, recipe.notes].contains { $0.localizedCaseInsensitiveContains(text) }
+        }
         switch sortMode {
-        case .newest: return recipes.filter(\.isActive) + recipes.filter { !$0.isActive }   // laufende zuerst
-        case .rating: return recipes.sorted { ($0.isActive ? 1 : 0, $0.rating) > ($1.isActive ? 1 : 0, $1.rating) }
+        case .newest: return matching.filter(\.isActive) + matching.filter { !$0.isActive }
+        case .rating: return matching.sorted { ($0.isActive ? 1 : 0, $0.rating) > ($1.isActive ? 1 : 0, $1.rating) }
         }
     }
 
+    var sortedRecipes: [RecipeSetupData] { filtered(recipes.filter { !isArchived($0) || $0.isActive }) }
+    var archivedRecipes: [RecipeSetupData] { filtered(recipes.filter { isArchived($0) && !$0.isActive }) }
+
     var body: some View {
         List {
-            Picker("Sort", selection: $sortMode) {
-                ForEach(SortMode.allCases) { mode in
-                    Text(LocalizedStringKey(mode.rawValue)).tag(mode)
+            Section {
+                Picker("Sort", selection: $sortMode) {
+                    ForEach(SortMode.allCases) { mode in
+                        Text(LocalizedStringKey(mode.rawValue)).tag(mode)
+                    }
+                }
+                .pickerStyle(.segmented)
+                Picker("Style", selection: $styleFilter) {
+                    ForEach(StyleFilter.allCases) { style in
+                        Text(LocalizedStringKey(style.rawValue)).tag(style)
+                    }
+                }
+                .pickerStyle(.segmented)
+                if recipes.count > 5 {
+                    HStack {
+                        Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                        TextField("Search recipes", text: $search)
+                            .autocorrectionDisabled()
+                        if !search.isEmpty {
+                            Button("Clear", systemImage: "xmark.circle.fill") { search = "" }
+                                .labelStyle(.iconOnly).foregroundStyle(.secondary).buttonStyle(.plain)
+                        }
+                    }
                 }
             }
-            .pickerStyle(.segmented)
 
             if recipes.isEmpty {
                 ContentUnavailableView {
@@ -48,37 +104,76 @@ struct RecipesView: View {
                     Button("New dough") { AppRouter.shared.showNewRecipe = true }
                         .buttonStyle(.borderedProminent)
                 }
+            } else if sortedRecipes.isEmpty && archivedRecipes.isEmpty {
+                ContentUnavailableView.search(text: search)
             }
-            ForEach(sortedRecipes) { recipe in
-                NavigationLink {
-                    RecipeDetailView(recipeData: recipe)
-                } label: {
-                    RecipeRow(recipe: recipe)
+            Section {
+                ForEach(sortedRecipes) { recipe in
+                    row(recipe, archived: false)
                 }
-                .listRowBackground(recipe.isActive ? Theme.doughBackground : nil)
-                .swipeActions(edge: .leading) {
-                    Button("Use as template", systemImage: "doc.on.doc") {
-                        templateRecipe = recipe.copyAsTemplate()
+            }
+            if !archivedRecipes.isEmpty {
+                Section {
+                    DisclosureGroup(isExpanded: $showsArchive) {
+                        ForEach(archivedRecipes) { recipe in
+                            row(recipe, archived: true)
+                        }
+                    } label: {
+                        Label("Archive (\(archivedRecipes.count))", systemImage: "archivebox")
                     }
-                    .tint(.blue)
+                } footer: {
+                    Text("Archived recipes are hidden from the list but still count for the pizza counter and the best-rated templates.")
                 }
             }
-            .onDelete(perform: deleteRecipe)
         }
         // sheet(item:) statt isPresented: sonst ist das Rezept beim ersten Öffnen noch nil (leeres Sheet)
         .sheet(item: $templateRecipe) { recipe in
             RecipeContainerView(recipeSetupData: recipe, isShowingNewRecipeView: isShowingTemplate)
         }
+        .confirmationDialog("Delete recipe?", isPresented: Binding { deleting != nil } set: { if !$0 { deleting = nil } },
+                            titleVisibility: .visible, presenting: deleting) { recipe in
+            Button("Delete “\(recipe.displayName)”", role: .destructive) { delete(recipe) }
+            if !isArchived(recipe) && !recipe.isActive {
+                Button("Archive instead") { setArchived(recipe, true) }
+            }
+        } message: { _ in
+            Text("The recipe is deleted together with its rating, notes and timers. This cannot be undone.")
+        }
     }
 
-    func deleteRecipe(at offsets: IndexSet) {
-        let list = sortedRecipes
-        withAnimation {
-            offsets.forEach { index in
-                list[index].stopTimers()
-                modelContext.delete(list[index])
+    private func row(_ recipe: RecipeSetupData, archived: Bool) -> some View {
+        NavigationLink {
+            RecipeDetailView(recipeData: recipe)
+        } label: {
+            RecipeRow(recipe: recipe)
+        }
+        .listRowBackground(recipe.isActive ? Theme.doughBackground : nil)
+        .swipeActions(edge: .leading) {
+            Button("Use as template", systemImage: "doc.on.doc") {
+                templateRecipe = recipe.copyAsTemplate()
+            }
+            .tint(.blue)
+        }
+        .swipeActions(edge: .trailing) {
+            Button("Delete", systemImage: "trash") { deleting = recipe }
+                .tint(.red)
+            if archived {
+                Button("Restore", systemImage: "tray.and.arrow.up") { setArchived(recipe, false) }
+                    .tint(.gray)
+            } else if !recipe.isActive {
+                Button("Archive", systemImage: "archivebox") { setArchived(recipe, true) }
+                    .tint(.gray)
             }
         }
+    }
+
+    private func delete(_ recipe: RecipeSetupData) {
+        setArchived(recipe, false)
+        withAnimation {
+            recipe.stopTimers()
+            modelContext.delete(recipe)
+        }
+        deleting = nil
     }
 }
 
