@@ -205,6 +205,13 @@ enum Changelog {
     }
 
     static let entries: [Entry] = [
+        Entry(version: "1.11", builds: "86", date: "29.11.26", title: "Sicher und warm", changes: [
+            "Datensicherung (Einstellungen): Rezepte, Pizzen, Anlässe und Einstellungen in einer Datei, täglich automatisch (die letzten 7 in der Dateien-App) und von Hand nach iCloud Drive; Wiederherstellen beim nächsten Start",
+            "Gästeseite: Allergien und Vorlieben ankreuzen (vegetarisch, laktosefrei, Nussallergie …), wird pro Gast auf dem Handy gemerkt",
+            "Allergien und Anmerkungen der Gäste als roter Hinweis in der geteilten Ansicht und bei den Bestellungen",
+            "Ofen: Aufheizkurve, Vorhersage „bereit um …“ und Ofentemperatur in der Dynamic Island und auf dem Sperrbildschirm",
+            "Home Assistant: Raumtemperatur vom Fühler im Gare-Raum, „Übernehmen“ beim neuen Rezept und Hinweis während der Gare, wenn es wärmer oder kälter als geplant ist",
+        ]),
         Entry(version: "1.10", builds: "85", date: "27.11.26", title: "Ofen-Intro", changes: [
             "Intro beim App-Start: Der Pizzaofen heizt mit Flammen ein, die rohe Pizza kommt rein, bäckt kurz und kommt fertig wieder raus",
             "Antippen überspringt, abschaltbar und zum Ansehen in den Einstellungen",

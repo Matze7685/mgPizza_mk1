@@ -220,6 +220,10 @@ struct RecipeDetailView: View {
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }
+                // Raumfühler (Home Assistant): weicht die Temperatur dort von der geplanten ab, gibt es einen Hinweis
+                if recipeData.phase() == .fridge || recipeData.phase() == .room {
+                    RoomTemperatureRow(planned: recipeData.roomTemp)
+                }
                 Button("Stop timer", systemImage: "stop.circle", role: .destructive) {
                     recipeData.stopTimers()
                 }

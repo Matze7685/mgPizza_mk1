@@ -559,6 +559,13 @@ struct EventDetailView: View {
                     Text(order.lines.map { "\($0.count)× \($0.name)" + ($0.custom.map { " (\($0.map(\.name).joined(separator: ", ")))" } ?? "") + (($0.extra ?? []).isEmpty ? "" : " + \($0.extra!.joined(separator: ", "))") + ($0.without.isEmpty ? "" : " (\(String(localized: "without")) \($0.without.joined(separator: ", ")))") }
                         .joined(separator: ", "))
                         .font(.caption).foregroundStyle(.secondary)
+                    if let diet = order.diet, !diet.isEmpty {
+                        Label(diet.joined(separator: ", "), systemImage: "exclamationmark.triangle.fill")
+                            .font(.caption.weight(.semibold)).foregroundStyle(.red)
+                    }
+                    if let note = order.note?.trimmingCharacters(in: .whitespacesAndNewlines), !note.isEmpty {
+                        Label(note, systemImage: "text.bubble").font(.caption).foregroundStyle(.secondary)
+                    }
                 }
                 .swipeActions {
                     Button("Delete order", systemImage: "trash", role: .destructive) { deletingOrder = order.guest }

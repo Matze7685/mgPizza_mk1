@@ -133,7 +133,7 @@ async function unbind() {
   if (r.ok) myGuest = "";
   showNames();
 }
-let event, guest = "", extras = [], extraSel = [], customExtra = "", counts = [], without = [], customCount = 0, customToppings = new Set(), pool = [], note = "", hadOrder = false;
+let event, guest = "", extras = [], extraSel = [], customExtra = "", counts = [], without = [], customCount = 0, customToppings = new Set(), pool = [], note = "", hadOrder = false, diet = new Set(), dietOther = "";
 
 async function load() {
   if (!eventId) { app.textContent = "Link unvollständig."; return; }
@@ -261,13 +261,14 @@ async function pick(name) {
   extras = event.pizzas.map(() => "");
   extraSel = event.pizzas.map(() => new Set());
   customCount = 0; customToppings = new Set(); customExtra = ""; note = ""; hadOrder = false;
+  setDiet(rememberedDiet(guest));
   app.innerHTML = header() + "<p style='margin:16px'>Lade deine Bestellung …</p>";
   try {
     const r = await api(`${base}/events/${encodeURIComponent(eventId)}/orders/${slug(guest)}?key=${API_KEY}`);
     if (r.status === 403) { showNames(guest); return; }   // gehört einem anderen Gerät
     if (r.ok) {
       const o = JSON.parse((await r.json()).fields.data.stringValue);
-      hadOrder = true; note = o.note || "";
+      hadOrder = true; note = o.note || ""; if (o.diet) setDiet(o.diet);
       (o.lines || []).forEach(l => {
         if (l.custom || l.name === "Eigene Pizza") {
           customCount = l.count; customExtra = (l.extra || []).join(", ");
@@ -285,6 +286,18 @@ async function pick(name) {
   } catch (e) {}
   render();
 }
+
+// Allergien und Vorlieben: feste Auswahl zum Ankreuzen plus freies Feld. Wird pro Name auf diesem Handy gemerkt,
+// damit der Gast sie beim nächsten Anlass nicht neu eintragen muss.
+const DIET_OPTIONS = ["Vegetarisch", "Vegan", "Laktosefrei", "Glutenfrei", "Nussallergie", "Scharf vermeiden"];
+function setDiet(list) {
+  diet = new Set((list || []).filter(x => DIET_OPTIONS.includes(x)));
+  dietOther = (list || []).filter(x => !DIET_OPTIONS.includes(x)).join(", ");
+}
+const dietList = () => [...DIET_OPTIONS.filter(x => diet.has(x)), ...splitExtra(dietOther)];
+const dietKey = name => "mgpizza_diet_" + slug(name);
+function rememberedDiet(name) { try { return JSON.parse(localStorage.getItem(dietKey(name)) || "[]"); } catch (e) { return []; } }
+function rememberDiet(name, list) { try { localStorage.setItem(dietKey(name), JSON.stringify(list)); } catch (e) {} }
 
 function summary() {
   const parts = event.pizzas.map((p, i) => counts[i] > 0 ? `<div class="sline"><span><b>${counts[i]}×</b> ${esc(p.name)}</span><button class="del" data-del="${i}" title="Entfernen">✕ entfernen</button></div>` : "").filter(Boolean);
@@ -348,6 +361,9 @@ function render() {
       <div class="toppings" id="tc" ${customCount ? "" : "hidden"}>${pool.map((t, k) => `<label><input type="checkbox" style="width:auto" ${customToppings.has(k) ? "checked" : ""} data-k="${k}"> ${esc(t.name)}</label>`).join("")}
         <input placeholder="Eigene Zutat dazu (mehrere mit Komma)" id="cx" value="${esc(customExtra)}" style="margin-top:8px"></div>
     </div>
+    <div class="pizza"><div class="name">Allergien &amp; Vorlieben</div><div class="info">Damit beim Belegen nichts schiefgeht (optional)</div>
+      <div class="extras" style="margin-top:6px">${DIET_OPTIONS.map(n => `<label><input type="checkbox" style="width:auto" ${diet.has(n) ? "checked" : ""} data-diet="${esc(n)}"> ${esc(n)}</label>`).join("")}</div>
+      <input id="dietOther" placeholder="Andere Allergie oder Unverträglichkeit" value="${esc(dietOther)}" style="margin-top:8px"></div>
     <textarea id="note" rows="2" placeholder="Anmerkung (optional)">${esc(note)}</textarea>
     <button class="send" id="send">Bestellung abschicken</button><div id="msg"></div>
     ${hadOrder ? `<button class='delorder' id='delorder'>Gesamte Bestellung von ${esc(guest)} löschen</button>` : ""}`;
@@ -376,6 +392,8 @@ function render() {
   });
   app.querySelectorAll("[data-x]").forEach(c => c.oninput = () => { extras[+c.dataset.x] = c.value; });
   document.getElementById("cx").oninput = e => { customExtra = e.target.value; };
+  app.querySelectorAll("[data-diet]").forEach(c => c.onchange = () => { c.checked ? diet.add(c.dataset.diet) : diet.delete(c.dataset.diet); });
+  document.getElementById("dietOther").oninput = e => { dietOther = e.target.value; };
   document.getElementById("note").oninput = e => { note = e.target.value; };
   document.getElementById("send").onclick = send;
   refreshSummary();
@@ -393,7 +411,7 @@ async function send() {
     lines.push({name: "Eigene Pizza", count: customCount, without: [], custom: chosen, extra: cx});
   }
   if (!lines.length) { msg.textContent = "Bitte mindestens eine Pizza wählen."; return; }
-  const order = {guest, lines, note: note.trim()};
+  const order = {guest, lines, note: note.trim(), diet: dietList()};
   if (!await bindDevice(guest)) { msg.textContent = `Dieses Handy ist schon für ${myName() || "einen anderen Gast"} eingetragen. Pro Handy kann nur ein Gast bestellen.`; return; }
   // Bestellung gehört diesem Gerät (neu oder frei/alt: wird jetzt übernommen)
   const r = await api(`${base}/events/${encodeURIComponent(eventId)}/orders/${slug(guest)}?key=${API_KEY}`, {
@@ -403,7 +421,7 @@ async function send() {
   msg.textContent = r.ok ? "Danke! Bestellung gespeichert ✔ (du kannst sie jederzeit erneut abschicken)"
     : r.status === 403 ? "Diese Bestellung gehört einem anderen Gerät – der Gastgeber kann sie freigeben."
     : "Fehler beim Senden – bitte nochmal versuchen.";
-  if (r.ok) { ping("save"); setTimeout(showNames, 1500); }
+  if (r.ok) { rememberDiet(guest, order.diet); ping("save"); setTimeout(showNames, 1500); }
 }
 load().catch(() => app.textContent = "Fehler beim Laden.");
 </script>

@@ -7531,6 +7531,496 @@
           }
         }
       }
+    },
+    "The database file was not found." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Datenbankdatei wurde nicht gefunden."
+          }
+        }
+      }
+    },
+    "This file is not an mgPizza backup." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Datei ist keine mgPizza-Sicherung."
+          }
+        }
+      }
+    },
+    "Backup from %@ was restored." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sicherung vom %@ wurde wiederhergestellt."
+          }
+        }
+      }
+    },
+    "Restore is ready. Close the app completely (swipe it away) and open it again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiederherstellung ist bereit. Schließe die App ganz (wegwischen) und öffne sie neu."
+          }
+        }
+      }
+    },
+    "Cancel restore" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiederherstellung abbrechen"
+          }
+        }
+      }
+    },
+    "Share or save backup …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sicherung teilen oder speichern …"
+          }
+        }
+      }
+    },
+    "Create backup" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sicherung erstellen"
+          }
+        }
+      }
+    },
+    "Backup now" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jetzt sichern"
+          }
+        }
+      }
+    },
+    "Contains dough and sauce recipes, pizzas, shopping list, events, guest lists and settings. Choose “Save to Files” → iCloud Drive to keep it off the iPhone." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enthält Teig- und Saucenrezepte, Pizzen, Einkaufsliste, Anlässe, Gästelisten und Einstellungen. Mit „In Dateien sichern“ → iCloud Drive liegt sie auch außerhalb des iPhones."
+          }
+        }
+      }
+    },
+    "Daily automatic backup" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tägliche automatische Sicherung"
+          }
+        }
+      }
+    },
+    "Restore" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiederherstellen"
+          }
+        }
+      }
+    },
+    "Automatic" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatisch"
+          }
+        }
+      }
+    },
+    "Once a day when you leave the app; the last 7 are kept in Files › On My iPhone › mgPizza › Sicherungen and are part of your iPhone's iCloud backup. Swipe left to restore one." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einmal am Tag beim Verlassen der App. Die letzten 7 liegen in Dateien › Auf meinem iPhone › mgPizza › Sicherungen und sind Teil des iCloud-Backups deines iPhones. Zum Wiederherstellen nach links wischen."
+          }
+        }
+      }
+    },
+    "Restore from file …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus Datei wiederherstellen …"
+          }
+        }
+      }
+    },
+    "Replaces all recipes, pizzas, events and settings with the backup. The current data is kept once as a copy inside the app." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ersetzt alle Rezepte, Pizzen, Anlässe und Einstellungen durch die Sicherung. Die aktuellen Daten bleiben einmal als Kopie in der App erhalten."
+          }
+        }
+      }
+    },
+    "Backup" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datensicherung"
+          }
+        }
+      }
+    },
+    "Restore this backup?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Sicherung wiederherstellen?"
+          }
+        }
+      }
+    },
+    "All current recipes, pizzas, events and settings will be replaced after the app is restarted." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle aktuellen Rezepte, Pizzen, Anlässe und Einstellungen werden nach dem Neustart der App ersetzt."
+          }
+        }
+      }
+    },
+    "Backup from %@ (app %@) is ready. Close the app completely and open it again to restore it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sicherung vom %1$@ (App %2$@) ist bereit. Schließe die App ganz und öffne sie neu, um sie wiederherzustellen."
+          }
+        }
+      }
+    },
+    "Enter the Home Assistant address, token and sensor first." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bitte zuerst Adresse, Token und Sensor von Home Assistant eintragen."
+          }
+        }
+      }
+    },
+    "Home Assistant rejected the token." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Home Assistant hat das Token abgelehnt."
+          }
+        }
+      }
+    },
+    "Sensor not found. Check the entity ID (e.g. sensor.office_temperature)." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sensor nicht gefunden. Prüfe die Entitäts-ID (z. B. sensor.buero_temperatur)."
+          }
+        }
+      }
+    },
+    "The sensor reports “%@” instead of a temperature." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Sensor meldet „%@“ statt einer Temperatur."
+          }
+        }
+      }
+    },
+    "Home Assistant error %lld." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Home-Assistant-Fehler %lld."
+          }
+        }
+      }
+    },
+    "Address" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adresse"
+          }
+        }
+      }
+    },
+    "Access token" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zugriffstoken"
+          }
+        }
+      }
+    },
+    "Room sensor" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raumsensor"
+          }
+        }
+      }
+    },
+    "sensor.office_temperature" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sensor.buero_temperatur"
+          }
+        }
+      }
+    },
+    "Token: in Home Assistant tap your profile → Security → Long-lived access tokens → Create token. Sensor: Settings → Devices & services → Entities, copy the entity ID of the temperature sensor in the room where the dough proofs." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Token: In Home Assistant auf dein Profil → Sicherheit → Langlebige Zugriffstoken → Token erstellen. Sensor: Einstellungen → Geräte & Dienste → Entitäten, dort die Entitäts-ID des Temperaturfühlers im Raum kopieren, in dem der Teig geht."
+          }
+        }
+      }
+    },
+    "Reading …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lese …"
+          }
+        }
+      }
+    },
+    "Test" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Testen"
+          }
+        }
+      }
+    },
+    "The room temperature is used for the yeast amount (new recipe) and checked while the dough proofs." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Raumtemperatur wird für die Hefemenge (neues Rezept) genutzt und während der Gare geprüft."
+          }
+        }
+      }
+    },
+    "Home Assistant" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Home Assistant"
+          }
+        }
+      }
+    },
+    "Room now: %@ °C" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raum jetzt: %@ °C"
+          }
+        }
+      }
+    },
+    "Reading room temperature …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lese Raumtemperatur …"
+          }
+        }
+      }
+    },
+    "Apply" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Übernehmen"
+          }
+        }
+      }
+    },
+    "Warmer than planned (%lld °C): the dough rises faster, check it earlier." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wärmer als geplant (%lld °C): Der Teig geht schneller, früher nachsehen."
+          }
+        }
+      }
+    },
+    "Colder than planned (%lld °C): the dough needs longer or a warmer spot." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kälter als geplant (%lld °C): Der Teig braucht länger oder einen wärmeren Platz."
+          }
+        }
+      }
+    },
+    "Back up recipes, events and settings. Home Assistant provides the room temperature for proofing." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rezepte, Anlässe und Einstellungen sichern. Home Assistant liefert die Raumtemperatur für die Gare."
+          }
+        }
+      }
+    },
+    "Oven heating up" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ofen heizt auf"
+          }
+        }
+      }
+    },
+    "Target %lld °C · ready ≈ %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ziel %1$lld °C · bereit ≈ %2$@"
+          }
+        }
+      }
+    },
+    "Target %lld °C" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ziel %lld °C"
+          }
+        }
+      }
+    },
+    "Temperature in Dynamic Island" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Temperatur in der Dynamic Island"
+          }
+        }
+      }
+    },
+    "Shows probe 1 and the expected ready time on the Lock Screen and in the Dynamic Island while the hub is connected." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeigt Fühler 1 und die erwartete Bereit-Zeit auf dem Sperrbildschirm und in der Dynamic Island, solange der Hub verbunden ist."
+          }
+        }
+      }
+    },
+    "Heating curve" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aufheizkurve"
+          }
+        }
+      }
+    },
+    "Last 2 hours. The ready time is estimated from the last 4 minutes." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letzte 2 Stunden. Die Bereit-Zeit wird aus den letzten 4 Minuten geschätzt."
+          }
+        }
+      }
+    },
+    "Ready ≈ %@ (in %lld min) · +%lld °C/min" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bereit ≈ %1$@ (in %2$lld Min.) · +%3$lld °C/Min."
+          }
+        }
+      }
+    },
+    "Temperature is not rising – check the flame." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Temperatur steigt nicht – Flamme prüfen."
+          }
+        }
+      }
+    },
+    "Estimating ready time …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bereit-Zeit wird geschätzt …"
+          }
+        }
+      }
     }
   },
   "version" : "1.2"

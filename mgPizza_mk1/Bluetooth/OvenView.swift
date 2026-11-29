@@ -3,6 +3,7 @@
 //  mgPizza_mk1
 //
 
+import Charts
 import SwiftUI
 
 /// Live-Temperatur des Ooni-Hubs mit Zieltemperatur-Alarm.
@@ -35,11 +36,49 @@ struct OvenView: View {
                 }
             }
 
+            if !monitor.history.isEmpty { curveSection }
             hubTimerSection
+            Section {
+                Toggle("Temperature in Dynamic Island", isOn: $monitor.showLiveActivity)
+            } footer: {
+                Text("Shows probe 1 and the expected ready time on the Lock Screen and in the Dynamic Island while the hub is connected.")
+            }
             speakerSection
         }
         .navigationTitle("Oven Temperature")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    /// Temperaturkurve der letzten Zeit mit Ziellinie
+    var curveSection: some View {
+        Section {
+            Chart {
+                ForEach(monitor.history) { sample in
+                    LineMark(x: .value("Time", sample.date), y: .value("°C", sample.celsius))
+                        .foregroundStyle(by: .value("Probe", String(localized: "Probe \(sample.probe + 1)")))
+                        .interpolationMethod(.monotone)
+                }
+                RuleMark(y: .value("Target", monitor.target0))
+                    .foregroundStyle(.green.opacity(0.6))
+                    .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
+                    .annotation(position: .top, alignment: .leading) {
+                        Text("Target \(Int(monitor.target0)) °C").font(.caption2).foregroundStyle(.green)
+                    }
+            }
+            .chartLegend(monitor.history.contains { $0.probe > 0 } ? .visible : .hidden)
+            .chartXAxis {
+                AxisMarks(values: .automatic(desiredCount: 4)) { _ in
+                    AxisGridLine()
+                    AxisValueLabel(format: .dateTime.hour().minute())
+                }
+            }
+            .frame(height: 180)
+            .padding(.vertical, 4)
+        } header: {
+            Text("Heating curve")
+        } footer: {
+            Text("Last 2 hours. The ready time is estimated from the last 4 minutes.")
+        }
     }
 
     var hubTimerSection: some View {
@@ -86,6 +125,23 @@ struct OvenView: View {
         }
     }
 
+    /// „Bereit um 20:41 (in 12 Min.) · +18 °C/Min.“
+    @ViewBuilder
+    func forecast(_ probe: Int) -> some View {
+        if let temp = monitor.temperatures[probe], temp < monitor.target(probe) {
+            if let ready = monitor.readyDate(probe), let rate = monitor.heatingRate(probe) {
+                let minutes = max(1, Int(ready.timeIntervalSinceNow / 60))
+                Text("Ready ≈ \(ready.formatted(date: .omitted, time: .shortened)) (in \(minutes) min) · +\(Int(rate.rounded())) °C/min")
+                    .font(.callout.weight(.semibold)).foregroundStyle(.orange)
+            } else if let rate = monitor.heatingRate(probe), rate < 1 {
+                Text("Temperature is not rising – check the flame.")
+                    .font(.callout).foregroundStyle(.secondary)
+            } else {
+                Text("Estimating ready time …").font(.callout).foregroundStyle(.secondary)
+            }
+        }
+    }
+
     @ViewBuilder
     func probeSection(_ probe: Int) -> some View {
         let temp = monitor.temperatures[probe]
@@ -99,6 +155,7 @@ struct OvenView: View {
                         .foregroundStyle(temp >= target ? .green : .orange)
                     ProgressView(value: min(max(temp / target, 0), 1))
                         .tint(temp >= target ? .green : .orange)
+                    forecast(probe)
                 } else {
                     Text("– – –")
                         .font(.system(size: 56, weight: .bold, design: .rounded))

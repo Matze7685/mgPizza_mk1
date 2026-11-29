@@ -132,10 +132,12 @@ struct GuestOrder: Codable, Identifiable {
     var guest: String
     var lines: [Line]
     var note: String?
+    /// Allergien und Vorlieben des Gastes (Gästeseite, z. B. „Laktosefrei“, „Nussallergie“)
+    var diet: [String]?
     /// Nur lokal aus dem Server-Dokument gesetzt: Bestellung ist an ein Gästegerät gebunden
     var claimed: Bool? = nil
     var id: String { guest }
-    private enum CodingKeys: String, CodingKey { case guest, lines, note }
+    private enum CodingKeys: String, CodingKey { case guest, lines, note, diet }
 }
 
 /// Anonyme Firebase-Anmeldung des Gastgebers (einmal pro App-Installation, ohne Eingabe). Die Kennung (uid) steht als `hostUid`

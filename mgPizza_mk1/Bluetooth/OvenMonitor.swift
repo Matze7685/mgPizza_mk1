@@ -35,6 +35,14 @@ enum OoniHub {
     }
 }
 
+/// Ein Messwert für die Temperaturkurve
+struct OvenSample: Identifiable, Hashable {
+    let id = UUID()
+    var date: Date
+    var probe: Int
+    var celsius: Double
+}
+
 /// Verbindet sich mit dem Ooni-Hub, zeigt die Temperaturen und meldet, wenn die Zieltemperatur erreicht ist.
 class OvenMonitor: NSObject, ObservableObject {
     /// Eine Instanz für die ganze App – wird schon beim App-Start erzeugt (wichtig für die Bluetooth-Wiederherstellung im Hintergrund)
@@ -47,6 +55,12 @@ class OvenMonitor: NSObject, ObservableObject {
     @Published var lastUpdate: Date?
     /// Seit wann der Hub (vermutlich) eingeschaltet ist – er schaltet sich nach 45 Min. selbst ab
     @Published var hubOnSince: Date?
+    /// Temperaturverlauf (alle 5 s ein Wert pro Fühler, die letzten 2 Stunden) für Kurve und Vorhersage
+    @Published private(set) var history: [OvenSample] = []
+    private static let sampleInterval: TimeInterval = 5
+    private static let historyLength: TimeInterval = 2 * 3600
+    private var lastLiveUpdate = Date.distantPast
+    private var lastLiveTemp: Double?
 
     static let hubAutoOff: TimeInterval = 45 * 60
     static let hubWarningLead: TimeInterval = 5 * 60
@@ -58,6 +72,11 @@ class OvenMonitor: NSObject, ObservableObject {
     @AppStorage("ovenAlarm1") var alarm1: Bool = false { willSet { objectWillChange.send() } }
     @AppStorage("ovenSpeakAlarm") var speakAlarm: Bool = false { willSet { objectWillChange.send() } }
     @AppStorage("ovenHubReminder") var hubReminder: Bool = true { willSet { objectWillChange.send() } }
+    /// Ofentemperatur in Dynamic Island / Sperrbildschirm (Fühler 1)
+    @AppStorage("ovenLiveActivity") var showLiveActivity: Bool = true {
+        willSet { objectWillChange.send() }
+        didSet { showLiveActivity ? refreshLiveActivity(force: true) : LiveActivityManager.shared.endOven() }
+    }
 
     var hubOffDate: Date? { hubOnSince?.addingTimeInterval(Self.hubAutoOff) }
 
@@ -136,6 +155,55 @@ class OvenMonitor: NSObject, ObservableObject {
         status = String(localized: "Stopped")
         hubOnSince = nil
         temperatures = Array(repeating: nil, count: OoniHub.probeCount)
+        history = []
+        lastLiveTemp = nil
+        LiveActivityManager.shared.endOven()
+    }
+
+    // MARK: Kurve und Vorhersage
+
+    private func record(_ values: [Double?], at now: Date) {
+        for (probe, value) in values.enumerated() {
+            guard let value else { continue }
+            if let last = history.last(where: { $0.probe == probe }), now.timeIntervalSince(last.date) < Self.sampleInterval { continue }
+            history.append(OvenSample(date: now, probe: probe, celsius: value))
+        }
+        if let first = history.first, now.timeIntervalSince(first.date) > Self.historyLength {
+            history.removeAll { now.timeIntervalSince($0.date) > Self.historyLength }
+        }
+    }
+
+    /// Aufheizgeschwindigkeit in °C pro Minute (Ausgleichsgerade über die letzten 4 Minuten), nil = zu wenig Werte
+    func heatingRate(_ probe: Int, now: Date = Date()) -> Double? {
+        let recent = history.filter { $0.probe == probe && now.timeIntervalSince($0.date) <= 240 }
+        guard recent.count >= 6, let first = recent.first, let last = recent.last,
+              last.date.timeIntervalSince(first.date) >= 60 else { return nil }
+        let xs = recent.map { $0.date.timeIntervalSince(first.date) / 60 }
+        let ys = recent.map(\.celsius)
+        let n = Double(recent.count)
+        let meanX = xs.reduce(0, +) / n, meanY = ys.reduce(0, +) / n
+        let denominator = zip(xs, xs).map { ($0 - meanX) * ($1 - meanX) }.reduce(0, +)
+        guard denominator > 0 else { return nil }
+        return zip(xs, ys).map { ($0 - meanX) * ($1 - meanY) }.reduce(0, +) / denominator
+    }
+
+    /// Voraussichtlich erreicht um … (nil: schon erreicht, heizt nicht (mehr) oder zu wenig Werte)
+    func readyDate(_ probe: Int, now: Date = Date()) -> Date? {
+        guard let temp = temperatures[probe], temp < target(probe),
+              let rate = heatingRate(probe, now: now), rate >= 1 else { return nil }
+        let minutes = (target(probe) - temp) / rate
+        guard minutes < 180 else { return nil }
+        return now.addingTimeInterval(minutes * 60)
+    }
+
+    /// Dynamic Island: höchstens alle 15 s oder bei ≥ 5 °C Änderung aktualisieren (iOS drosselt sonst)
+    func refreshLiveActivity(force: Bool = false) {
+        guard showLiveActivity, isActive, let temp = temperatures[0] else { return }
+        let now = Date()
+        if !force, now.timeIntervalSince(lastLiveUpdate) < 15, let last = lastLiveTemp, abs(last - temp) < 5 { return }
+        lastLiveUpdate = now
+        lastLiveTemp = temp
+        LiveActivityManager.shared.showOven(temperature: temp, target: target0, ready: readyDate(0, now: now), reached: temp >= target0)
     }
 
     private func scan() {
@@ -275,6 +343,8 @@ extension OvenMonitor: CBPeripheralDelegate {
         guard characteristic.uuid == OoniHub.temperatureUUID, let data = characteristic.value else { return }
         temperatures = OoniHub.parse(data)
         lastUpdate = Date()
+        record(temperatures, at: lastUpdate ?? Date())
+        refreshLiveActivity()
         if hubOnSince == nil { resetHubTimer() }
         checkAlarms()
         checkHubTimer()

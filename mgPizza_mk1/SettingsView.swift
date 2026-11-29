@@ -95,6 +95,20 @@ struct SettingsView: View {
             }
             Section {
                 NavigationLink {
+                    BackupView()
+                } label: {
+                    Label("Backup", systemImage: "externaldrive")
+                }
+                NavigationLink {
+                    HomeAssistantSettingsView()
+                } label: {
+                    Label("Home Assistant", systemImage: "house.badge.wifi")
+                }
+            } footer: {
+                Text("Back up recipes, events and settings. Home Assistant provides the room temperature for proofing.")
+            }
+            Section {
+                NavigationLink {
                     InfoView()
                 } label: {
                     Label("Info", systemImage: "info.circle")
