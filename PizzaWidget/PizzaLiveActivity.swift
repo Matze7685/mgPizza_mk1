@@ -36,11 +36,11 @@ struct PizzaLiveActivity: Widget {
                             .font(.system(.title, design: .rounded).weight(.bold)).monospacedDigit()
                             .foregroundStyle(ovenColor(context.state))
                         if context.state.hasCountdown == true {
-                            countdown(context.state.endDate).font(.caption)
+                            Self.countdown(context.state.endDate).font(.caption)
                         }
                     }
                 } else {
-                    countdown(context.state.endDate)
+                    Self.countdown(context.state.endDate)
                         .font(.system(.title, design: .rounded).weight(.semibold))
                 }
             }
@@ -60,7 +60,7 @@ struct PizzaLiveActivity: Widget {
                             .font(.system(.title2, design: .rounded).weight(.bold)).monospacedDigit()
                             .foregroundStyle(ovenColor(context.state))
                     } else {
-                        sizedCountdown(context.state.endDate,
+                        Self.sizedCountdown(context.state.endDate,
                                        font: .system(.title2, design: .rounded).weight(.semibold))
                     }
                 }
@@ -83,9 +83,7 @@ struct PizzaLiveActivity: Widget {
                     // iOS misst Text(timerInterval:) zu schmal, die letzte Ziffer wird abgeschnitten
                     // („23:5“). Ein unsichtbarer Platzhalter in Maximallänge und gleicher Schrift legt
                     // die Breite fest, passend zu jeder Schriftgröße und jedem Gerät.
-                    sizedCountdown(context.state.endDate,
-                                   font: .system(.body, design: .rounded).weight(.semibold))
-                        .foregroundStyle(.orange)
+                    CompactCountdown(end: context.state.endDate)
                 }
             } minimal: {
                 Image(systemName: context.state.symbol)
@@ -100,7 +98,7 @@ struct PizzaLiveActivity: Widget {
         return .orange
     }
 
-    private func countdown(_ end: Date, scales: Bool = true) -> some View {
+    private static func countdown(_ end: Date, scales: Bool = true) -> some View {
         let now = Date()
         return Text(timerInterval: now...max(end, now), countsDown: true)
             .monospacedDigit()
@@ -109,9 +107,34 @@ struct PizzaLiveActivity: Widget {
             .minimumScaleFactor(scales ? 0.7 : 1)
     }
 
+    /// Kompakter Countdown rechts in der Island.
+    /// Auf Geräten mit schmaler (z. B. senkrechter) Island meldet iOS `isDynamicIslandLimitedInWidth`;
+    /// dann steht nur ein ca. 28 pt breiter Bereich zur Verfügung. Dort keine feste Breite erzwingen,
+    /// sondern kleine Schrift, die sich bei Bedarf weiter verkleinert, damit die ganze Zeit sichtbar bleibt.
+    private struct CompactCountdown: View {
+        let end: Date
+        @Environment(\.isDynamicIslandLimitedInWidth) private var limitedWidth
+
+        var body: some View {
+            if limitedWidth {
+                let now = Date()
+                Text(timerInterval: now...max(end, now), countsDown: true)
+                    .font(.system(.caption2, design: .rounded).weight(.bold))
+                    .monospacedDigit()
+                    .multilineTextAlignment(.center)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.4)
+                    .foregroundStyle(.orange)
+            } else {
+                PizzaLiveActivity.sizedCountdown(end, font: .system(.body, design: .rounded).weight(.semibold))
+                    .foregroundStyle(.orange)
+            }
+        }
+    }
+
     /// Countdown mit fester Breite: Ein unsichtbarer Platzhalter („0:00:00“, ab zehn Stunden
     /// „00:00:00“) in derselben Schrift bestimmt den Platz, der echte Timer liegt rechtsbündig darüber.
-    private func sizedCountdown(_ end: Date, font: Font) -> some View {
+    fileprivate static func sizedCountdown(_ end: Date, font: Font) -> some View {
         Text(placeholder(end))
             .font(font)
             .monospacedDigit()
@@ -128,7 +151,7 @@ struct PizzaLiveActivity: Widget {
     }
 
     /// Längste mögliche Anzeige für die verbleibende Zeit (Ziffern sind dank monospacedDigit gleich breit)
-    private func placeholder(_ end: Date) -> String {
+    private static func placeholder(_ end: Date) -> String {
         let remaining = end.timeIntervalSinceNow
         // iOS zeigt den Timer je nach Version auch unter einer Stunde als „0:17:20“,
         // daher immer Platz für Stunden reservieren.
