@@ -109,13 +109,14 @@ struct PizzaLiveActivity: Widget {
             .minimumScaleFactor(scales ? 0.7 : 1)
     }
 
-    /// Countdown mit fester Breite: Ein unsichtbarer Platzhalter („00:00“ bzw. „0:00:00“ ab einer
-    /// Stunde) in derselben Schrift bestimmt den Platz, der echte Timer liegt rechtsbündig darüber.
+    /// Countdown mit fester Breite: Ein unsichtbarer Platzhalter („0:00:00“, ab zehn Stunden
+    /// „00:00:00“) in derselben Schrift bestimmt den Platz, der echte Timer liegt rechtsbündig darüber.
     private func sizedCountdown(_ end: Date, font: Font) -> some View {
         Text(placeholder(end))
             .font(font)
             .monospacedDigit()
             .lineLimit(1)
+            .fixedSize()
             .opacity(0)
             .overlay(alignment: .trailing) {
                 // Kein fixedSize: Text(timerInterval:) möchte sonst so breit wie möglich werden
@@ -129,8 +130,8 @@ struct PizzaLiveActivity: Widget {
     /// Längste mögliche Anzeige für die verbleibende Zeit (Ziffern sind dank monospacedDigit gleich breit)
     private func placeholder(_ end: Date) -> String {
         let remaining = end.timeIntervalSinceNow
-        if remaining >= 36_000 { return "00:00:00" }
-        if remaining >= 3_600 { return "0:00:00" }
-        return "00:00"
+        // iOS zeigt den Timer je nach Version auch unter einer Stunde als „0:17:20“,
+        // daher immer Platz für Stunden reservieren.
+        return remaining >= 36_000 ? "00:00:00" : "0:00:00"
     }
 }
