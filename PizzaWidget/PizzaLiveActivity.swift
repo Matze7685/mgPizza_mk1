@@ -36,11 +36,11 @@ struct PizzaLiveActivity: Widget {
                             .font(.system(.title, design: .rounded).weight(.bold)).monospacedDigit()
                             .foregroundStyle(ovenColor(context.state))
                         if context.state.hasCountdown == true {
-                            countdown(context.state.endDate).font(.caption)
+                            Self.countdown(context.state.endDate).font(.caption)
                         }
                     }
                 } else {
-                    countdown(context.state.endDate)
+                    Self.countdown(context.state.endDate)
                         .font(.system(.title, design: .rounded).weight(.semibold))
                 }
             }
@@ -60,8 +60,8 @@ struct PizzaLiveActivity: Widget {
                             .font(.system(.title2, design: .rounded).weight(.bold)).monospacedDigit()
                             .foregroundStyle(ovenColor(context.state))
                     } else {
-                        countdown(context.state.endDate)
-                            .font(.system(.title2, design: .rounded).weight(.semibold))
+                        Self.sizedCountdown(context.state.endDate,
+                                       font: .system(.title2, design: .rounded).weight(.semibold))
                     }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
@@ -75,21 +75,26 @@ struct PizzaLiveActivity: Widget {
                 Image(systemName: context.state.symbol)
                     .foregroundStyle(.orange)
             } compactTrailing: {
-                if let temperature = context.state.temperature {
+                if context.state.islandHidden == true {
+                    // Einstellung aus: nur das Symbol links, rechts leer (iOS blendet es dann aus)
+                    EmptyView()
+                } else if let temperature = context.state.temperature {
                     Text("\(temperature)°")
                         .font(.system(.body, design: .rounded).weight(.semibold)).monospacedDigit()
                         .foregroundStyle(ovenColor(context.state))
                 } else {
-                    // Feste Breite: Ohne sie reserviert iOS zu wenig Platz, der Countdown bricht
-                    // senkrecht um bzw. wird zu „2:…“ abgeschnitten.
-                    countdown(context.state.endDate)
-                        .font(.system(.body, design: .rounded).weight(.semibold))
-                        .foregroundStyle(.orange)
-                        .frame(width: compactWidth(context.state.endDate), alignment: .trailing)
+                    // iOS misst Text(timerInterval:) zu schmal, die letzte Ziffer wird abgeschnitten
+                    // („23:5“). Ein unsichtbarer Platzhalter in Maximallänge und gleicher Schrift legt
+                    // die Breite fest, passend zu jeder Schriftgröße und jedem Gerät.
+                    CompactCountdown(state: context.state)
                 }
             } minimal: {
-                Image(systemName: context.state.symbol)
-                    .foregroundStyle(.orange)
+                if context.state.temperature == nil && context.state.islandHidden != true {
+                    ProgressRing(state: context.state)
+                } else {
+                    Image(systemName: context.state.symbol)
+                        .foregroundStyle(.orange)
+                }
             }
         }
     }
@@ -100,17 +105,77 @@ struct PizzaLiveActivity: Widget {
         return .orange
     }
 
-    private func countdown(_ end: Date) -> some View {
+    private static func countdown(_ end: Date, scales: Bool = true) -> some View {
         let now = Date()
         return Text(timerInterval: now...max(end, now), countsDown: true)
             .monospacedDigit()
             .multilineTextAlignment(.trailing)
             .lineLimit(1)
-            .minimumScaleFactor(0.7)
+            .minimumScaleFactor(scales ? 0.7 : 1)
     }
 
-    /// Platz für „12:34“ bzw. „1:23:45“ (ab einer Stunde)
-    private func compactWidth(_ end: Date) -> CGFloat {
-        end.timeIntervalSinceNow >= 3600 ? 64 : 44
+    /// Kompakter Countdown rechts in der Island.
+    /// Auf Geräten mit schmaler (z. B. senkrechter) Island meldet iOS `isDynamicIslandLimitedInWidth`;
+    /// dort ist nur ein ca. 28 pt großer Kreis frei, und Ziffern werden abgeschnitten („14:1“).
+    /// Dann zeigt die Island stattdessen einen Fortschrittsring.
+    private struct CompactCountdown: View {
+        let state: PizzaActivityAttributes.ContentState
+        @Environment(\.isDynamicIslandLimitedInWidth) private var limitedWidth
+
+        var body: some View {
+            if limitedWidth {
+                ProgressRing(state: state)
+            } else {
+                PizzaLiveActivity.sizedCountdown(state.endDate, font: .system(.body, design: .rounded).weight(.semibold))
+                    .foregroundStyle(.orange)
+            }
+        }
+    }
+
+    /// Ring, der sich bis zum Ende des Timers leert (läuft von selbst weiter, ohne App-Update).
+    /// In der Mitte das Symbol des Timers.
+    private struct ProgressRing: View {
+        let state: PizzaActivityAttributes.ContentState
+
+        var body: some View {
+            let now = Date()
+            let end = max(state.endDate, now)
+            let start = min(state.startDate ?? now, end)
+            ProgressView(timerInterval: start...end, countsDown: true) {
+                EmptyView()
+            } currentValueLabel: {
+                Image(systemName: state.symbol)
+                    .font(.system(size: 9, weight: .bold))
+                    .foregroundStyle(.orange)
+            }
+            .progressViewStyle(.circular)
+            .tint(.orange)
+        }
+    }
+
+    /// Countdown mit fester Breite: Ein unsichtbarer Platzhalter („0:00:00“, ab zehn Stunden
+    /// „00:00:00“) in derselben Schrift bestimmt den Platz, der echte Timer liegt rechtsbündig darüber.
+    fileprivate static func sizedCountdown(_ end: Date, font: Font) -> some View {
+        Text(placeholder(end))
+            .font(font)
+            .monospacedDigit()
+            .lineLimit(1)
+            .fixedSize()
+            .opacity(0)
+            .overlay(alignment: .trailing) {
+                // Kein fixedSize: Text(timerInterval:) möchte sonst so breit wie möglich werden
+                // und rutscht aus der Island heraus (dann ist gar keine Zeit mehr zu sehen).
+                countdown(end)
+                    .font(font)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+            }
+    }
+
+    /// Längste mögliche Anzeige für die verbleibende Zeit (Ziffern sind dank monospacedDigit gleich breit)
+    private static func placeholder(_ end: Date) -> String {
+        let remaining = end.timeIntervalSinceNow
+        // iOS zeigt den Timer je nach Version auch unter einer Stunde als „0:17:20“,
+        // daher immer Platz für Stunden reservieren.
+        return remaining >= 36_000 ? "00:00:00" : "0:00:00"
     }
 }

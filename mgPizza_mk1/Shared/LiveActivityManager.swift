@@ -67,6 +67,17 @@ final class LiveActivityManager {
 
     func endOven() { end(id: "oven") }
 
+    /// Nach Ändern der Einstellung „Timer in der Dynamic Island“ alle laufenden Anzeigen neu zeichnen
+    func applyIslandSetting() {
+        let hidden = UserDefaults.standard.bool(forKey: AppKeys.hideIsland)
+        for activity in Activity<PizzaActivityAttributes>.activities {
+            var state = activity.content.state
+            state.islandHidden = hidden
+            let content = ActivityContent(state: state, staleDate: activity.content.staleDate)
+            Task { await activity.update(content) }
+        }
+    }
+
     // MARK: Intern
     private func activity(id: String) -> Activity<PizzaActivityAttributes>? {
         Activity<PizzaActivityAttributes>.activities.first { $0.attributes.id == id }
@@ -75,6 +86,14 @@ final class LiveActivityManager {
     /// `staleAfter`: Sekunden ab jetzt, nach denen die Anzeige als veraltet gilt (Ofen); sonst kurz nach dem Ende
     private func show(id: String, state: PizzaActivityAttributes.ContentState, staleAfter: TimeInterval? = nil) {
         guard enabled else { return }
+        var state = state
+        // Startzeit für den Fortschrittsring merken: bleibt gleich, solange das Ziel dasselbe ist
+        if let old = activity(id: id)?.content.state, old.endDate == state.endDate, let start = old.startDate {
+            state.startDate = start
+        } else {
+            state.startDate = Date()
+        }
+        state.islandHidden = UserDefaults.standard.bool(forKey: AppKeys.hideIsland)
         let stale = staleAfter.map { Date().addingTimeInterval($0) } ?? state.endDate.addingTimeInterval(60)
         let content = ActivityContent(state: state, staleDate: stale)
         if let existing = activity(id: id) {

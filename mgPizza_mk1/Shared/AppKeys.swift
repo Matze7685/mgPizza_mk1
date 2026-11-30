@@ -33,6 +33,8 @@ nonisolated enum AppKeys {
     static let foldShowNext = "foldShowNext"
     /// Intro-Animation (Ofen) beim App-Start
     static let showIntro = "showIntro"
+    /// Live Activities nur auf dem Sperrbildschirm, in der Dynamic Island nur ein kleines Symbol
+    static let hideIsland = "hideIsland"
 }
 
 /// Der Anlass, der gerade in der App offen ist (Werte liegen in den Einstellungen, siehe `AppKeys.menu…`/`guest…`)

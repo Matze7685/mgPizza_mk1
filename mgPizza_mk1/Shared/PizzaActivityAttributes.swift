@@ -21,6 +21,10 @@ nonisolated struct PizzaActivityAttributes: ActivityAttributes {
         var target: Int? = nil
         /// Ofen: Countdown bis „bereit“ nur, wenn eine Vorhersage da ist
         var hasCountdown: Bool? = nil
+        /// Beginn des Countdowns, für den Fortschrittsring in der schmalen Island (iPhone Duo)
+        var startDate: Date? = nil
+        /// Einstellung „Timer in der Dynamic Island“ aus: dort nur ein kleines Symbol
+        var islandHidden: Bool? = nil
     }
 
     /// "knead-<Rezept-UUID>", Rezept-UUID oder "oven"
