@@ -287,7 +287,16 @@ struct EventDetailView: View {
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .task {
-            if eventID != evening.id { switchTo(evening) }
+            // Gespeicherten Stand des Anlasses nehmen (die Übersicht kann neuer sein als `evening`)
+            let stored = GuestEvenings.all.first { $0.id == evening.id } ?? evening
+            if eventID != evening.id {
+                switchTo(stored)
+            } else if let counts = stored.fixedCounts {
+                // Schon aktueller Anlass (z. B. nach dem Einspielen einer Sicherung): die Stückzahlen in der
+                // Datenbank können vom gespeicherten Anlass abweichen – der Anlass ist maßgeblich
+                restoreFixedCounts(counts)
+                syncFixedExtras()
+            }
             publishedAt = GuestEvenings.all.first { $0.id == evening.id }?.publishedAt
             // Bei festen Mengen keine Gästebestellungen übernehmen (würden die Mengen überschreiben)
             if isPublished && !isFixed { await loadOrders(updateShopping: false) }
@@ -678,7 +687,7 @@ struct EventDetailView: View {
         resetOrderCounts()
         // Feste Mengen wiederherstellen
         if let counts = evening.fixedCounts {
-            for pizza in pizzas where !pizza.isGuestCustom { pizza.orderCount = counts[pizza.name] ?? 0 }
+            restoreFixedCounts(counts)
         } else {
             // Zuletzt abgeholte Gästebestellungen dieses Anlasses sofort wieder einsetzen (auch offline und bei vergangenen Anlässen)
             let saved = PrepQueueStore.orders(event: evening.id)
@@ -689,6 +698,26 @@ struct EventDetailView: View {
         }
         fixedExtrasJSON = Self.encode(evening.fixedExtras ?? [:])
         if evening.isFixed { syncFixedExtras() }
+    }
+
+    /// Feste Mengen eines Anlasses auf die Pizzen übertragen. Namen werden ohne Leerzeichen am Rand und ohne
+    /// Groß-/Kleinschreibung verglichen. Eine Sorte mit Stückzahl, die nicht (mehr) unter „Pizzen & Mengen“
+    /// ausgewählt ist, wird wieder ausgewählt – sonst würde sie in der Ansicht fehlen und beim nächsten
+    /// Speichern aus dem Anlass verschwinden.
+    private func restoreFixedCounts(_ counts: [String: Int]) {
+        func key(_ name: String) -> String { name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
+        let wanted = Dictionary(counts.map { (key($0.key), $0.value) }, uniquingKeysWith: +)
+        var assigned = Set<String>()
+        // Ausgewählte Pizzen zuerst, damit bei doppelten Namen die sichtbare die Anzahl bekommt
+        let candidates = pizzas.filter { !$0.isGuestCustom }.sorted { $0.isOnMenu && !$1.isOnMenu }
+        for pizza in candidates {
+            let name = key(pizza.name)
+            // Doppelte Pizza mit gleichem Namen: Anzahl nur einmal vergeben
+            let count = assigned.contains(name) ? 0 : wanted[name] ?? 0
+            if count > 0 { assigned.insert(name) }
+            if pizza.orderCount != count { pizza.orderCount = count }
+            if count > 0 && !pizza.isOnMenu { pizza.isOnMenu = true }
+        }
     }
 
     private static func encode(_ extras: [String: [String]]) -> String {
