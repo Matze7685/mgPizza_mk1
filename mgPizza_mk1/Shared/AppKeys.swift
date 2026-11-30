@@ -35,6 +35,8 @@ nonisolated enum AppKeys {
     static let showIntro = "showIntro"
     /// Live Activities nur auf dem Sperrbildschirm, in der Dynamic Island nur ein kleines Symbol
     static let hideIsland = "hideIsland"
+    /// Teig-Timer (Herausnehmen/Servieren) im Sperrbildschirm beenden, sobald der Ofen aufheizt
+    static let hideDoughTimersWhenOvenHeats = "hideDoughTimersWhenOvenHeats"
 }
 
 /// Der Anlass, der gerade in der App offen ist (Werte liegen in den Einstellungen, siehe `AppKeys.menu…`/`guest…`)

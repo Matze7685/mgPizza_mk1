@@ -43,6 +43,20 @@ struct OvenView: View {
             } footer: {
                 Text("Shows probe 1 and the expected ready time on the Lock Screen and in the Dynamic Island while the hub is connected.")
             }
+            Section {
+                Toggle("Hide dough timers when the oven heats up", isOn: $monitor.hideDoughTimersWhenHeating)
+                if monitor.doughTimersHidden {
+                    Button("Show dough timers again", systemImage: "timer") {
+                        monitor.showDoughTimersAgain(keep: true)
+                    }
+                }
+            } footer: {
+                if monitor.doughTimersHidden {
+                    Text("The oven is heating up, so the dough timers (out of the fridge, serving) were removed from the Lock Screen. Knead timers stay.")
+                } else {
+                    Text("As soon as the hub is connected and the temperature rises (over 100 °C or climbing quickly), the dough timers (out of the fridge, serving) are removed from the Lock Screen. Knead timers stay.")
+                }
+            }
             speakerSection
         }
         .navigationTitle("Oven Temperature")

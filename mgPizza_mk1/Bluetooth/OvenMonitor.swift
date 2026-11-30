@@ -78,7 +78,47 @@ class OvenMonitor: NSObject, ObservableObject {
         didSet { showLiveActivity ? refreshLiveActivity(force: true) : LiveActivityManager.shared.endOven() }
     }
 
+    /// Teig-Timer (Herausnehmen/Servieren) im Sperrbildschirm beenden, sobald der Ofen aufheizt
+    @AppStorage(AppKeys.hideDoughTimersWhenOvenHeats) var hideDoughTimersWhenHeating: Bool = true {
+        willSet { objectWillChange.send() }
+        didSet {
+            keepDoughTimers = false
+            hideDoughTimersWhenHeating ? checkOvenHeating() : showDoughTimersAgain()
+        }
+    }
+    /// true, sobald erkannt wurde, dass der Ofen aufheizt, und die Teig-Timer ausgeblendet wurden
+    @Published private(set) var doughTimersHidden = false
+    /// Teig-Timer wurden von Hand wieder eingeblendet -> bis zum Stoppen nicht erneut ausblenden
+    private var keepDoughTimers = false
+    /// Ab dieser Temperatur (Fühler 1 oder 2) gilt der Ofen als gestartet …
+    private static let ovenOnTemperature: Double = 100
+    /// … oder wenn er schneller als so viele °C pro Minute wärmer wird
+    private static let ovenOnHeatingRate: Double = 5
+
     var hubOffDate: Date? { hubOnSince?.addingTimeInterval(Self.hubAutoOff) }
+
+    /// Ofen verbunden und Temperatur steigt -> Teig-Timer im Sperrbildschirm beenden (einmal pro Ofensitzung)
+    private func checkOvenHeating() {
+        guard hideDoughTimersWhenHeating, isActive, !doughTimersHidden, !keepDoughTimers else { return }
+        let heating = (0..<OoniHub.probeCount).contains { probe in
+            guard let temp = temperatures[probe] else { return false }
+            if temp >= Self.ovenOnTemperature { return true }
+            if let rate = heatingRate(probe), rate >= Self.ovenOnHeatingRate { return true }
+            return false
+        }
+        guard heating else { return }
+        doughTimersHidden = true
+        LiveActivityManager.shared.doughTimersSuppressed = true
+        LiveActivityManager.shared.endAllDough()
+    }
+
+    /// Teig-Timer wieder zulassen; sie erscheinen beim nächsten Verlassen der App wieder im Sperrbildschirm.
+    /// `keep`: von Hand eingeblendet -> bis zum Stoppen der Überwachung nicht erneut ausblenden
+    func showDoughTimersAgain(keep: Bool = false) {
+        keepDoughTimers = keep
+        doughTimersHidden = false
+        LiveActivityManager.shared.doughTimersSuppressed = false
+    }
 
     /// Nach Tastendruck am Hub: 45-Minuten-Zähler neu starten
     func resetHubTimer() {
@@ -158,6 +198,7 @@ class OvenMonitor: NSObject, ObservableObject {
         history = []
         lastLiveTemp = nil
         LiveActivityManager.shared.endOven()
+        showDoughTimersAgain()
     }
 
     // MARK: Kurve und Vorhersage
@@ -348,5 +389,6 @@ extension OvenMonitor: CBPeripheralDelegate {
         if hubOnSince == nil { resetHubTimer() }
         checkAlarms()
         checkHubTimer()
+        checkOvenHeating()
     }
 }

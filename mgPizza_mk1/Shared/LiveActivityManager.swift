@@ -24,10 +24,13 @@ final class LiveActivityManager {
     func endKnead(_ recipe: RecipeSetupData) { end(id: "knead-\(recipe.uid.uuidString)") }
 
     // MARK: Teig-Timer
+    /// true, solange der Ofen aufheizt/läuft und die Teig-Timer deshalb ausgeblendet sind (setzt der `OvenMonitor`)
+    var doughTimersSuppressed = false
+
     func refreshDough(_ recipes: [RecipeSetupData], now: Date = Date()) {
         for recipe in recipes {
             let id = recipe.uid.uuidString
-            guard recipe.isStarted, let next = nextEvent(for: recipe, now: now),
+            guard !doughTimersSuppressed, recipe.isStarted, let next = nextEvent(for: recipe, now: now),
                   next.date.timeIntervalSince(now) < maxLead else {
                 end(id: id)
                 continue
@@ -37,6 +40,15 @@ final class LiveActivityManager {
     }
 
     func endDough(_ recipe: RecipeSetupData) { end(id: recipe.uid.uuidString) }
+
+    /// Alle Teig-Timer beenden (Ofen- und Knet-Anzeigen bleiben)
+    func endAllDough() {
+        for activity in Activity<PizzaActivityAttributes>.activities {
+            let id = activity.attributes.id
+            guard id != "oven", !id.hasPrefix("knead-") else { continue }
+            Task { await activity.end(nil, dismissalPolicy: .immediate) }
+        }
+    }
 
     private func nextEvent(for recipe: RecipeSetupData, now: Date) -> (title: String, date: Date, symbol: String)? {
         if let out = recipe.fridgeOutDate, recipe.coolTime > 0, out > now {
