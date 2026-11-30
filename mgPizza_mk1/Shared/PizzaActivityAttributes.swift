@@ -25,6 +25,9 @@ nonisolated struct PizzaActivityAttributes: ActivityAttributes {
         var startDate: Date? = nil
         /// Einstellung „Timer in der Dynamic Island“ aus: dort nur ein kleines Symbol
         var islandHidden: Bool? = nil
+        /// Teig-Timer, während der Ofen aufheizt: Ofentemperatur und Ziel zusätzlich zum Countdown
+        var ovenTemperature: Int? = nil
+        var ovenTarget: Int? = nil
     }
 
     /// "knead-<Rezept-UUID>", Rezept-UUID oder "oven"

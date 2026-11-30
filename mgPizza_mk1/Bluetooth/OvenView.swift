@@ -43,6 +43,26 @@ struct OvenView: View {
             } footer: {
                 Text("Shows probe 1 and the expected ready time on the Lock Screen and in the Dynamic Island while the hub is connected.")
             }
+            Section {
+                Picker("When the oven heats up", selection: $monitor.doughTimerMode) {
+                    Text("Show temperature in the dough timer").tag(OvenDoughTimerMode.combine)
+                    Text("Hide dough timers").tag(OvenDoughTimerMode.hide)
+                    Text("Change nothing").tag(OvenDoughTimerMode.off)
+                }
+                if monitor.doughTimersHidden {
+                    Button("Show dough timers again", systemImage: "timer") {
+                        monitor.showDoughTimersAgain()
+                    }
+                }
+            } header: {
+                Text("Dough timers on the Lock Screen")
+            } footer: {
+                if monitor.doughTimersHidden {
+                    Text("The oven is heating up, so the dough timers (out of the fridge, serving) were removed from the Lock Screen. Knead timers stay.")
+                } else {
+                    Text("As soon as the hub is connected and the oven heats up (over 100 °C or climbing quickly): either the oven temperature is shown in the dough timer (out of the fridge, serving) instead of a separate oven display, or the dough timers are removed from the Lock Screen. Knead timers stay.")
+                }
+            }
             speakerSection
         }
         .navigationTitle("Oven Temperature")

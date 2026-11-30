@@ -40,8 +40,12 @@ struct PizzaLiveActivity: Widget {
                         }
                     }
                 } else {
-                    Self.countdown(context.state.endDate)
-                        .font(.system(.title, design: .rounded).weight(.semibold))
+                    VStack(alignment: .trailing, spacing: 0) {
+                        Self.countdown(context.state.endDate)
+                            .font(.system(.title, design: .rounded).weight(.semibold))
+                        // Teig-Timer, während der Ofen aufheizt: Ofentemperatur darunter
+                        Self.ovenLine(context.state)
+                    }
                 }
             }
             .padding()
@@ -65,9 +69,13 @@ struct PizzaLiveActivity: Widget {
                     }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    VStack(alignment: .leading) {
-                        Text(context.state.title).font(.headline)
-                        Text(context.state.subtitle).font(.caption).foregroundStyle(.secondary)
+                    HStack {
+                        VStack(alignment: .leading) {
+                            Text(context.state.title).font(.headline)
+                            Text(context.state.subtitle).font(.caption).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Self.ovenLine(context.state)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -102,6 +110,19 @@ struct PizzaLiveActivity: Widget {
     private func ovenColor(_ state: PizzaActivityAttributes.ContentState) -> Color {
         if let temperature = state.temperature, let target = state.target, temperature >= target { return .green }
         return .orange
+    }
+
+    /// Teig-Timer mit Ofentemperatur: kleine Zeile „🔥 312 °C“ (orange, grün ab Zieltemperatur)
+    @ViewBuilder
+    private static func ovenLine(_ state: PizzaActivityAttributes.ContentState) -> some View {
+        if let temperature = state.ovenTemperature {
+            let reached = state.ovenTarget.map { temperature >= $0 } ?? false
+            Label("\(temperature) °C", systemImage: "flame.fill")
+                .font(.system(.subheadline, design: .rounded).weight(.bold))
+                .monospacedDigit()
+                .labelStyle(.titleAndIcon)
+                .foregroundStyle(reached ? Color.green : Color.orange)
+        }
     }
 
     private static func countdown(_ end: Date, scales: Bool = true) -> some View {

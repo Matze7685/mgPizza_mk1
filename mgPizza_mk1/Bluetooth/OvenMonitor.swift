@@ -75,10 +75,68 @@ class OvenMonitor: NSObject, ObservableObject {
     /// Ofentemperatur in Dynamic Island / Sperrbildschirm (Fühler 1)
     @AppStorage("ovenLiveActivity") var showLiveActivity: Bool = true {
         willSet { objectWillChange.send() }
-        didSet { showLiveActivity ? refreshLiveActivity(force: true) : LiveActivityManager.shared.endOven() }
+        didSet {
+            if showLiveActivity {
+                refreshLiveActivity(force: true)
+            } else {
+                LiveActivityManager.shared.endOven()
+                LiveActivityManager.shared.setOvenForDough(temperature: nil, target: nil)
+            }
+        }
     }
 
+    /// Was mit den Teig-Timern (Herausnehmen/Servieren) im Sperrbildschirm passiert, sobald der Ofen aufheizt
+    @AppStorage(AppKeys.ovenDoughTimerMode) var doughTimerMode: OvenDoughTimerMode = .combine {
+        willSet { objectWillChange.send() }
+        didSet {
+            keepDoughTimers = false
+            applyDoughTimerMode()
+        }
+    }
+    /// true, sobald erkannt wurde, dass der Ofen aufheizt (bis zum Stoppen der Überwachung)
+    @Published private(set) var ovenStarted = false
+    /// Teig-Timer wurden von Hand wieder eingeblendet -> bis zum Stoppen nicht erneut ausblenden
+    @Published private(set) var keepDoughTimers = false
+    /// Teig-Timer sind gerade wegen des Ofens ausgeblendet
+    var doughTimersHidden: Bool { ovenStarted && !keepDoughTimers && doughTimerMode == .hide }
+    /// Ofentemperatur wird gerade in den Teig-Timern angezeigt (statt einer eigenen Ofenanzeige)
+    private var combineWithDough: Bool { ovenStarted && showLiveActivity && doughTimerMode == .combine }
+    /// Ab dieser Temperatur (Fühler 1 oder 2) gilt der Ofen als gestartet …
+    private static let ovenOnTemperature: Double = 100
+    /// … oder wenn er schneller als so viele °C pro Minute wärmer wird
+    private static let ovenOnHeatingRate: Double = 5
+
     var hubOffDate: Date? { hubOnSince?.addingTimeInterval(Self.hubAutoOff) }
+
+    /// Ofen verbunden und Temperatur steigt -> Teig-Timer anpassen (einmal pro Ofensitzung)
+    private func checkOvenHeating() {
+        guard isActive, !ovenStarted else { return }
+        let heating = (0..<OoniHub.probeCount).contains { probe in
+            guard let temp = temperatures[probe] else { return false }
+            if temp >= Self.ovenOnTemperature { return true }
+            if let rate = heatingRate(probe), rate >= Self.ovenOnHeatingRate { return true }
+            return false
+        }
+        guard heating else { return }
+        ovenStarted = true
+        applyDoughTimerMode()
+    }
+
+    /// Einstellung „Wenn der Ofen aufheizt“ auf die laufenden Anzeigen anwenden
+    private func applyDoughTimerMode() {
+        let manager = LiveActivityManager.shared
+        manager.doughTimersSuppressed = doughTimersHidden
+        if doughTimersHidden { manager.endAllDough() }
+        if !combineWithDough { manager.setOvenForDough(temperature: nil, target: nil) }
+        refreshLiveActivity(force: true)
+    }
+
+    /// Teig-Timer wieder einblenden und bis zum Stoppen der Überwachung nicht erneut ausblenden;
+    /// sie erscheinen beim nächsten Verlassen der App wieder im Sperrbildschirm.
+    func showDoughTimersAgain() {
+        keepDoughTimers = true
+        applyDoughTimerMode()
+    }
 
     /// Nach Tastendruck am Hub: 45-Minuten-Zähler neu starten
     func resetHubTimer() {
@@ -158,6 +216,10 @@ class OvenMonitor: NSObject, ObservableObject {
         history = []
         lastLiveTemp = nil
         LiveActivityManager.shared.endOven()
+        ovenStarted = false
+        keepDoughTimers = false
+        LiveActivityManager.shared.doughTimersSuppressed = false
+        LiveActivityManager.shared.setOvenForDough(temperature: nil, target: nil)
     }
 
     // MARK: Kurve und Vorhersage
@@ -203,7 +265,15 @@ class OvenMonitor: NSObject, ObservableObject {
         if !force, now.timeIntervalSince(lastLiveUpdate) < 15, let last = lastLiveTemp, abs(last - temp) < 5 { return }
         lastLiveUpdate = now
         lastLiveTemp = temp
-        LiveActivityManager.shared.showOven(temperature: temp, target: target0, ready: readyDate(0, now: now), reached: temp >= target0)
+        let manager = LiveActivityManager.shared
+        if combineWithDough && manager.hasDoughTimer {
+            // Temperatur steht im Teig-Timer -> keine zweite Ofenanzeige
+            manager.endOven()
+            manager.setOvenForDough(temperature: Int(temp), target: Int(target0))
+        } else {
+            manager.setOvenForDough(temperature: combineWithDough ? Int(temp) : nil, target: combineWithDough ? Int(target0) : nil)
+            manager.showOven(temperature: temp, target: target0, ready: readyDate(0, now: now), reached: temp >= target0)
+        }
     }
 
     private func scan() {
@@ -348,5 +418,6 @@ extension OvenMonitor: CBPeripheralDelegate {
         if hubOnSince == nil { resetHubTimer() }
         checkAlarms()
         checkHubTimer()
+        checkOvenHeating()
     }
 }
