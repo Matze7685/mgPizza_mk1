@@ -121,7 +121,7 @@ struct PizzaLiveActivity: Widget {
             .overlay(alignment: .trailing) {
                 // Kein fixedSize: Text(timerInterval:) möchte sonst so breit wie möglich werden
                 // und rutscht aus der Island heraus (dann ist gar keine Zeit mehr zu sehen).
-                countdown(end, scales: false)
+                countdown(end)
                     .font(font)
                     .frame(maxWidth: .infinity, alignment: .trailing)
             }
