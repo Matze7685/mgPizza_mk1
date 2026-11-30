@@ -116,14 +116,13 @@ struct PizzaLiveActivity: Widget {
             .font(font)
             .monospacedDigit()
             .lineLimit(1)
-            .fixedSize()
-            .hidden()
+            .opacity(0)
             .overlay(alignment: .trailing) {
-                // fixedSize: Selbst wenn iOS den Timer breiter misst, wird nichts mehr gekürzt;
-                // überstehender Leerraum liegt links und bleibt unsichtbar.
+                // Kein fixedSize: Text(timerInterval:) möchte sonst so breit wie möglich werden
+                // und rutscht aus der Island heraus (dann ist gar keine Zeit mehr zu sehen).
                 countdown(end, scales: false)
                     .font(font)
-                    .fixedSize()
+                    .frame(maxWidth: .infinity, alignment: .trailing)
             }
     }
 
