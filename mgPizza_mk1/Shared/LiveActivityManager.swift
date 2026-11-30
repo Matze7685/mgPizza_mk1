@@ -75,6 +75,13 @@ final class LiveActivityManager {
     /// `staleAfter`: Sekunden ab jetzt, nach denen die Anzeige als veraltet gilt (Ofen); sonst kurz nach dem Ende
     private func show(id: String, state: PizzaActivityAttributes.ContentState, staleAfter: TimeInterval? = nil) {
         guard enabled else { return }
+        var state = state
+        // Startzeit für den Fortschrittsring merken: bleibt gleich, solange das Ziel dasselbe ist
+        if let old = activity(id: id)?.content.state, old.endDate == state.endDate, let start = old.startDate {
+            state.startDate = start
+        } else {
+            state.startDate = Date()
+        }
         let stale = staleAfter.map { Date().addingTimeInterval($0) } ?? state.endDate.addingTimeInterval(60)
         let content = ActivityContent(state: state, staleDate: stale)
         if let existing = activity(id: id) {

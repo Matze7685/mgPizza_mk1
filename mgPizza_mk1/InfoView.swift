@@ -206,7 +206,7 @@ enum Changelog {
 
     static let entries: [Entry] = [
         Entry(version: "1.13", builds: "90–91", date: "30.11.26", title: "Einkaufsliste sortieren", changes: [
-            "Dynamic Island: Timer wird wieder vollständig angezeigt (23:50 statt 23:5, auch mit Stunden), auch in der schmalen, senkrechten Island des iPhone Duo",
+            "Dynamic Island: Timer wird wieder vollständig angezeigt (23:50 statt 23:5, auch mit Stunden); in der schmalen, senkrechten Island des iPhone Duo stattdessen ein Fortschrittsring",
             "Einkaufsliste: beim Hinzufügen eines Artikels Kategorie wählen (Gemüse, Kühlregal, Fleisch, Dosen, Trockenware, Sonstiges) oder automatisch erkennen lassen",
             "Supermarkt-Ansicht: falsch einsortierte Artikel lange drücken › „Kategorie ändern“",
         ]),

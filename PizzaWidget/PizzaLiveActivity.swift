@@ -83,11 +83,15 @@ struct PizzaLiveActivity: Widget {
                     // iOS misst Text(timerInterval:) zu schmal, die letzte Ziffer wird abgeschnitten
                     // („23:5“). Ein unsichtbarer Platzhalter in Maximallänge und gleicher Schrift legt
                     // die Breite fest, passend zu jeder Schriftgröße und jedem Gerät.
-                    CompactCountdown(end: context.state.endDate)
+                    CompactCountdown(state: context.state)
                 }
             } minimal: {
-                Image(systemName: context.state.symbol)
-                    .foregroundStyle(.orange)
+                if context.state.temperature == nil {
+                    ProgressRing(state: context.state)
+                } else {
+                    Image(systemName: context.state.symbol)
+                        .foregroundStyle(.orange)
+                }
             }
         }
     }
@@ -109,26 +113,40 @@ struct PizzaLiveActivity: Widget {
 
     /// Kompakter Countdown rechts in der Island.
     /// Auf Geräten mit schmaler (z. B. senkrechter) Island meldet iOS `isDynamicIslandLimitedInWidth`;
-    /// dann steht nur ein ca. 28 pt breiter Bereich zur Verfügung. Dort keine feste Breite erzwingen,
-    /// sondern kleine Schrift, die sich bei Bedarf weiter verkleinert, damit die ganze Zeit sichtbar bleibt.
+    /// dort ist nur ein ca. 28 pt großer Kreis frei, und Ziffern werden abgeschnitten („14:1“).
+    /// Dann zeigt die Island stattdessen einen Fortschrittsring.
     private struct CompactCountdown: View {
-        let end: Date
+        let state: PizzaActivityAttributes.ContentState
         @Environment(\.isDynamicIslandLimitedInWidth) private var limitedWidth
 
         var body: some View {
             if limitedWidth {
-                let now = Date()
-                Text(timerInterval: now...max(end, now), countsDown: true)
-                    .font(.system(.caption2, design: .rounded).weight(.bold))
-                    .monospacedDigit()
-                    .multilineTextAlignment(.center)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.4)
-                    .foregroundStyle(.orange)
+                ProgressRing(state: state)
             } else {
-                PizzaLiveActivity.sizedCountdown(end, font: .system(.body, design: .rounded).weight(.semibold))
+                PizzaLiveActivity.sizedCountdown(state.endDate, font: .system(.body, design: .rounded).weight(.semibold))
                     .foregroundStyle(.orange)
             }
+        }
+    }
+
+    /// Ring, der sich bis zum Ende des Timers leert (läuft von selbst weiter, ohne App-Update).
+    /// In der Mitte das Symbol des Timers.
+    private struct ProgressRing: View {
+        let state: PizzaActivityAttributes.ContentState
+
+        var body: some View {
+            let now = Date()
+            let end = max(state.endDate, now)
+            let start = min(state.startDate ?? now, end)
+            ProgressView(timerInterval: start...end, countsDown: true) {
+                EmptyView()
+            } currentValueLabel: {
+                Image(systemName: state.symbol)
+                    .font(.system(size: 9, weight: .bold))
+                    .foregroundStyle(.orange)
+            }
+            .progressViewStyle(.circular)
+            .tint(.orange)
         }
     }
 
