@@ -60,8 +60,8 @@ struct PizzaLiveActivity: Widget {
                             .font(.system(.title2, design: .rounded).weight(.bold)).monospacedDigit()
                             .foregroundStyle(ovenColor(context.state))
                     } else {
-                        countdown(context.state.endDate)
-                            .font(.system(.title2, design: .rounded).weight(.semibold))
+                        sizedCountdown(context.state.endDate,
+                                       font: .system(.title2, design: .rounded).weight(.semibold))
                     }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
@@ -80,12 +80,12 @@ struct PizzaLiveActivity: Widget {
                         .font(.system(.body, design: .rounded).weight(.semibold)).monospacedDigit()
                         .foregroundStyle(ovenColor(context.state))
                 } else {
-                    // Feste Breite: Ohne sie reserviert iOS zu wenig Platz, der Countdown bricht
-                    // senkrecht um bzw. wird zu „2:…“ abgeschnitten.
-                    countdown(context.state.endDate)
-                        .font(.system(.body, design: .rounded).weight(.semibold))
+                    // iOS misst Text(timerInterval:) zu schmal, die letzte Ziffer wird abgeschnitten
+                    // („23:5“). Ein unsichtbarer Platzhalter in Maximallänge und gleicher Schrift legt
+                    // die Breite fest, passend zu jeder Schriftgröße und jedem Gerät.
+                    sizedCountdown(context.state.endDate,
+                                   font: .system(.body, design: .rounded).weight(.semibold))
                         .foregroundStyle(.orange)
-                        .frame(width: compactWidth(context.state.endDate), alignment: .trailing)
                 }
             } minimal: {
                 Image(systemName: context.state.symbol)
@@ -100,17 +100,38 @@ struct PizzaLiveActivity: Widget {
         return .orange
     }
 
-    private func countdown(_ end: Date) -> some View {
+    private func countdown(_ end: Date, scales: Bool = true) -> some View {
         let now = Date()
         return Text(timerInterval: now...max(end, now), countsDown: true)
             .monospacedDigit()
             .multilineTextAlignment(.trailing)
             .lineLimit(1)
-            .minimumScaleFactor(0.7)
+            .minimumScaleFactor(scales ? 0.7 : 1)
     }
 
-    /// Platz für „12:34“ bzw. „1:23:45“ (ab einer Stunde)
-    private func compactWidth(_ end: Date) -> CGFloat {
-        end.timeIntervalSinceNow >= 3600 ? 64 : 44
+    /// Countdown mit fester Breite: Ein unsichtbarer Platzhalter („00:00“ bzw. „0:00:00“ ab einer
+    /// Stunde) in derselben Schrift bestimmt den Platz, der echte Timer liegt rechtsbündig darüber.
+    private func sizedCountdown(_ end: Date, font: Font) -> some View {
+        Text(placeholder(end))
+            .font(font)
+            .monospacedDigit()
+            .lineLimit(1)
+            .fixedSize()
+            .hidden()
+            .overlay(alignment: .trailing) {
+                // fixedSize: Selbst wenn iOS den Timer breiter misst, wird nichts mehr gekürzt;
+                // überstehender Leerraum liegt links und bleibt unsichtbar.
+                countdown(end, scales: false)
+                    .font(font)
+                    .fixedSize()
+            }
+    }
+
+    /// Längste mögliche Anzeige für die verbleibende Zeit (Ziffern sind dank monospacedDigit gleich breit)
+    private func placeholder(_ end: Date) -> String {
+        let remaining = end.timeIntervalSinceNow
+        if remaining >= 36_000 { return "00:00:00" }
+        if remaining >= 3_600 { return "0:00:00" }
+        return "00:00"
     }
 }
