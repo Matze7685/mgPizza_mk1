@@ -132,15 +132,14 @@ struct PizzaLiveActivity: Widget {
     }
 
     /// Links bzw. oben in der Island: das Symbol des Timers.
-    /// In der schmalen (senkrechten) Island steht das Symbol schon im Ring, daher dort eine Pizza.
+    /// In der schmalen (senkrechten) Island steht das Symbol schon im Ring, daher dort die Stunden-Balken.
     private struct CompactLeading: View {
         let state: PizzaActivityAttributes.ContentState
         @Environment(\.isDynamicIslandLimitedInWidth) private var limitedWidth
 
         var body: some View {
             if limitedWidth && state.islandHidden != true && state.temperature == nil {
-                Text("🍕")
-                    .font(.system(size: 16))
+                HourBars(end: state.endDate)
             } else {
                 Image(systemName: state.symbol)
                     .foregroundStyle(.orange)
@@ -148,15 +147,60 @@ struct PizzaLiveActivity: Widget {
         }
     }
 
-    /// Ring, der sich bis zum Ende des Timers leert (läuft von selbst weiter, ohne App-Update).
-    /// In der Mitte das Symbol des Timers.
+    /// Pro verbleibende Stunde ein kleiner Balken (max. 8, länger laufen Live Activities nicht).
+    /// Jeder Balken ist ein eigener Fortschrittsbalken für „seine“ Stunde: voll, solange die Stunde
+    /// noch kommt, leert sich während sie läuft, danach leer. iOS lässt alle von selbst weiterlaufen.
+    /// Reihenfolge wie beim Lesen: oben links die aktuelle Stunde, unten rechts die letzte.
+    private struct HourBars: View {
+        let end: Date
+
+        var body: some View {
+            let now = Date()
+            let remaining = max(end.timeIntervalSince(now), 0)
+            let count = min(max(Int((remaining / 3600).rounded(.up)), 1), 8)
+            let columns = count > 4 ? 2 : 1
+            let rows = (count + columns - 1) / columns
+            // Stunde k endet k Stunden vor dem Ende; die aktuelle (größtes k) kommt zuerst
+            let hours = Array((0..<count).reversed())
+            VStack(spacing: 2) {
+                ForEach(0..<rows, id: \.self) { row in
+                    HStack(spacing: 2) {
+                        ForEach(0..<columns, id: \.self) { column in
+                            let index = row * columns + column
+                            if index < hours.count {
+                                bar(hour: hours[index])
+                            } else {
+                                Color.clear.frame(width: 11, height: 4)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        private func bar(hour k: Int) -> some View {
+            let hourEnd = end.addingTimeInterval(-3600 * Double(k))
+            let hourStart = hourEnd.addingTimeInterval(-3600)
+            return ProgressView(timerInterval: hourStart...hourEnd, countsDown: true) {
+                EmptyView()
+            } currentValueLabel: {
+                EmptyView()
+            }
+            .progressViewStyle(.linear)
+            .tint(.orange)
+            .frame(width: 11)
+        }
+    }
+
+    /// Ring für die letzte Stunde: bleibt voll, bis nur noch 60 Minuten übrig sind, und leert sich
+    /// dann sichtbar (läuft von selbst weiter, ohne App-Update). In der Mitte das Symbol des Timers.
     private struct ProgressRing: View {
         let state: PizzaActivityAttributes.ContentState
 
         var body: some View {
             let now = Date()
             let end = max(state.endDate, now)
-            let start = min(state.startDate ?? now, end)
+            let start = min(end.addingTimeInterval(-3600), end)
             ProgressView(timerInterval: start...end, countsDown: true) {
                 EmptyView()
             } currentValueLabel: {
