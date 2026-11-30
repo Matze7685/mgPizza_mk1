@@ -75,7 +75,10 @@ struct PizzaLiveActivity: Widget {
                 Image(systemName: context.state.symbol)
                     .foregroundStyle(.orange)
             } compactTrailing: {
-                if let temperature = context.state.temperature {
+                if context.state.islandHidden == true {
+                    // Einstellung aus: nur das Symbol links, rechts leer (iOS blendet es dann aus)
+                    EmptyView()
+                } else if let temperature = context.state.temperature {
                     Text("\(temperature)°")
                         .font(.system(.body, design: .rounded).weight(.semibold)).monospacedDigit()
                         .foregroundStyle(ovenColor(context.state))
@@ -86,7 +89,7 @@ struct PizzaLiveActivity: Widget {
                     CompactCountdown(state: context.state)
                 }
             } minimal: {
-                if context.state.temperature == nil {
+                if context.state.temperature == nil && context.state.islandHidden != true {
                     ProgressRing(state: context.state)
                 } else {
                     Image(systemName: context.state.symbol)

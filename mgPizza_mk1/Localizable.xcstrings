@@ -2,6 +2,26 @@
   "sourceLanguage" : "en",
   "strings" : {
     "" : {},
+    "Timers in the Dynamic Island" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Timer in der Dynamic Island"
+          }
+        }
+      }
+    },
+    "When off, timers are only shown on the Lock Screen. iOS always keeps a small symbol in the Dynamic Island." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus: Timer nur auf dem Sperrbildschirm. Ein kleines Symbol lässt iOS in der Dynamic Island immer stehen."
+          }
+        }
+      }
+    },
     "Topping amounts for all pizzas" : {
       "localizations" : {
         "de" : {

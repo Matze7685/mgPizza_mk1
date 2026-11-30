@@ -16,6 +16,7 @@ struct SettingsView: View {
     @AppStorage(AppKeys.foldColumns) private var foldColumns = 2
     @AppStorage(AppKeys.foldShowNext) private var foldShowNext = false
     @AppStorage(AppKeys.showIntro) private var showIntro = true
+    @AppStorage(AppKeys.hideIsland) private var hideIsland = false
     @State private var playingIntro = false
 
     var body: some View {
@@ -40,6 +41,14 @@ struct SettingsView: View {
                 Text("Mixer")
             } footer: {
                 Text("Larger recipes are split into several batches (ingredients and knead timer). Water temperature = 3 × dough temperature − 2 × kitchen − friction heat. If the dough comes out warmer than planned, raise the friction heat.")
+            }
+            Section {
+                Toggle("Timers in the Dynamic Island", isOn: Binding(get: { !hideIsland }, set: { hideIsland = !$0 }))
+                    .onChange(of: hideIsland) { LiveActivityManager.shared.applyIslandSetting() }
+            } header: {
+                Text("Live Activities")
+            } footer: {
+                Text("When off, timers are only shown on the Lock Screen. iOS always keeps a small symbol in the Dynamic Island.")
             }
             Section {
                 Toggle("Announce dough timers on speaker", isOn: $doughSpeak)

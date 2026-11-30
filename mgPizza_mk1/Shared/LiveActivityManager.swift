@@ -67,6 +67,17 @@ final class LiveActivityManager {
 
     func endOven() { end(id: "oven") }
 
+    /// Nach Ändern der Einstellung „Timer in der Dynamic Island“ alle laufenden Anzeigen neu zeichnen
+    func applyIslandSetting() {
+        let hidden = UserDefaults.standard.bool(forKey: AppKeys.hideIsland)
+        for activity in Activity<PizzaActivityAttributes>.activities {
+            var state = activity.content.state
+            state.islandHidden = hidden
+            let content = ActivityContent(state: state, staleDate: activity.content.staleDate)
+            Task { await activity.update(content) }
+        }
+    }
+
     // MARK: Intern
     private func activity(id: String) -> Activity<PizzaActivityAttributes>? {
         Activity<PizzaActivityAttributes>.activities.first { $0.attributes.id == id }
@@ -82,6 +93,7 @@ final class LiveActivityManager {
         } else {
             state.startDate = Date()
         }
+        state.islandHidden = UserDefaults.standard.bool(forKey: AppKeys.hideIsland)
         let stale = staleAfter.map { Date().addingTimeInterval($0) } ?? state.endDate.addingTimeInterval(60)
         let content = ActivityContent(state: state, staleDate: stale)
         if let existing = activity(id: id) {
