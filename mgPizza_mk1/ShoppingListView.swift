@@ -11,6 +11,8 @@ struct ShoppingListView: View {
     @Query(sort: \ShoppingItem.createdAt) private var items: [ShoppingItem]
     @State private var newName = ""
     @State private var newAmount = ""
+    /// Kategorie für den nächsten Artikel; nil = automatisch erkennen
+    @State private var newAisle: ShoppingAisle?
     /// Ansicht: nach Supermarkt-Bereich (gleiche Zutaten zusammengefasst) oder nach Rezept/Anlass
     @AppStorage("shoppingByAisle") private var byAisle = true
 
@@ -46,6 +48,13 @@ struct ShoppingListView: View {
                     .labelStyle(.iconOnly)
                     .disabled(newName.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
+                Picker("Category", selection: $newAisle) {
+                    Label(autoAisleTitle, systemImage: "wand.and.stars").tag(ShoppingAisle?.none)
+                    ForEach(ShoppingAisle.allCases, id: \.self) { aisle in
+                        Label(aisle.title, systemImage: aisle.symbol).tag(Optional(aisle))
+                    }
+                }
+                .pickerStyle(.menu)
             }
             if items.isEmpty {
                 ContentUnavailableView("Nothing to buy", systemImage: "cart",
@@ -101,6 +110,21 @@ struct ShoppingListView: View {
                         }
                     }
                     .foregroundStyle(.primary)
+                    .contextMenu {
+                        // falsch einsortiert? Bereich von Hand ändern (gilt für alle zusammengefassten Einträge)
+                        Menu("Change category", systemImage: "arrow.left.arrow.right") {
+                            ForEach(ShoppingAisle.allCases, id: \.self) { aisle in
+                                Button(aisle.title, systemImage: aisle.symbol) {
+                                    row.items.forEach { $0.manualAisle = aisle }
+                                }
+                                .disabled(aisle == row.aisle)
+                            }
+                            Divider()
+                            Button("Automatic", systemImage: "wand.and.stars") {
+                                row.items.forEach { $0.manualAisle = nil }
+                            }
+                        }
+                    }
                 }
                 .onDelete { offsets in
                     offsets.forEach { group.rows[$0].items.forEach { modelContext.delete($0) } }
@@ -173,10 +197,18 @@ struct ShoppingListView: View {
         .joined(separator: "\n\n")
     }
 
+    /// „Automatisch (Kühlregal & Käse)“ – zeigt beim Tippen, wohin der Artikel ohne Auswahl käme
+    private var autoAisleTitle: String {
+        let name = newName.trimmingCharacters(in: .whitespaces)
+        guard !name.isEmpty else { return String(localized: "Automatic") }
+        return String(localized: "Automatic (\(ShoppingAisle.of(name).title))")
+    }
+
     private func addItem() {
-        modelContext.insert(ShoppingItem(name: newName.trimmingCharacters(in: .whitespaces), amount: newAmount))
+        modelContext.insert(ShoppingItem(name: newName.trimmingCharacters(in: .whitespaces), amount: newAmount, aisle: newAisle))
         newName = ""
         newAmount = ""
+        newAisle = nil
     }
 }
 
@@ -331,7 +363,7 @@ enum ShoppingMerge {
             guard let list = map[key], let first = list.first else { return nil }
             var sources: [String] = []
             for item in list where !sources.contains(item.source) { sources.append(item.source) }
-            return Row(key: key, name: first.name, items: list, aisle: ShoppingAisle.of(first.name),
+            return Row(key: key, name: first.name, items: list, aisle: list.lazy.compactMap(\.manualAisle).first ?? ShoppingAisle.of(first.name),
                        amount: total(list.map(\.amount)), sources: sources.map { $0.isEmpty ? String(localized: "Other") : $0 })
         }
         .sorted { NSLocalizedString($0.name, comment: "").localizedCaseInsensitiveCompare(NSLocalizedString($1.name, comment: "")) == .orderedAscending }

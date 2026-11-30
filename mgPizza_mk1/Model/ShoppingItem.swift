@@ -13,12 +13,24 @@ class ShoppingItem {
     var source: String = ""
     var isDone: Bool = false
     var createdAt: Date = Date()
+    /// Von Hand gewählter Supermarkt-Bereich (`ShoppingAisle.rawValue`); −1 = automatisch über die Stichwortliste
+    var aisleRaw: Int = -1
 
-    init(name: String, amount: String = "", source: String = "") {
+    init(name: String, amount: String = "", source: String = "", aisle: ShoppingAisle? = nil) {
         self.name = name
         self.amount = amount
         self.source = source
+        self.aisleRaw = aisle?.rawValue ?? -1
     }
+
+    /// Von Hand gewählter Bereich, sonst nil
+    var manualAisle: ShoppingAisle? {
+        get { ShoppingAisle(rawValue: aisleRaw) }
+        set { aisleRaw = newValue?.rawValue ?? -1 }
+    }
+
+    /// Bereich im Supermarkt: von Hand gewählt oder aus dem Namen erkannt
+    var aisle: ShoppingAisle { manualAisle ?? ShoppingAisle.of(name) }
 
     static func add(_ items: [(String, String)], source: String, to context: ModelContext) {
         for (name, amount) in items {
