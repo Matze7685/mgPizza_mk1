@@ -72,8 +72,7 @@ struct PizzaLiveActivity: Widget {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
             } compactLeading: {
-                Image(systemName: context.state.symbol)
-                    .foregroundStyle(.orange)
+                CompactLeading(state: context.state)
             } compactTrailing: {
                 if context.state.islandHidden == true {
                     // Einstellung aus: nur das Symbol links, rechts leer (iOS blendet es dann aus)
@@ -127,6 +126,23 @@ struct PizzaLiveActivity: Widget {
                 ProgressRing(state: state)
             } else {
                 PizzaLiveActivity.sizedCountdown(state.endDate, font: .system(.body, design: .rounded).weight(.semibold))
+                    .foregroundStyle(.orange)
+            }
+        }
+    }
+
+    /// Links bzw. oben in der Island: das Symbol des Timers.
+    /// In der schmalen (senkrechten) Island steht das Symbol schon im Ring, daher dort eine Pizza.
+    private struct CompactLeading: View {
+        let state: PizzaActivityAttributes.ContentState
+        @Environment(\.isDynamicIslandLimitedInWidth) private var limitedWidth
+
+        var body: some View {
+            if limitedWidth && state.islandHidden != true && state.temperature == nil {
+                Text("🍕")
+                    .font(.system(size: 16))
+            } else {
+                Image(systemName: state.symbol)
                     .foregroundStyle(.orange)
             }
         }
