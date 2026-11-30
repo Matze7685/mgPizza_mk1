@@ -8372,16 +8372,6 @@
         }
       }
     },
-    "Hide dough timers when the oven heats up" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Teig-Timer ausblenden, wenn der Ofen aufheizt"
-          }
-        }
-      }
-    },
     "Show dough timers again" : {
       "localizations" : {
         "de" : {
@@ -8402,12 +8392,62 @@
         }
       }
     },
-    "As soon as the hub is connected and the temperature rises (over 100 °C or climbing quickly), the dough timers (out of the fridge, serving) are removed from the Lock Screen. Knead timers stay." : {
+    "When the oven heats up" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sobald der Hub verbunden ist und die Temperatur steigt (über 100 °C oder schnell steigend), werden die Teig-Timer (Kühlschrank raus, Servieren) vom Sperrbildschirm entfernt. Knet-Timer bleiben."
+            "value" : "Wenn der Ofen aufheizt"
+          }
+        }
+      }
+    },
+    "Show temperature in the dough timer" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Temperatur im Teig-Timer zeigen"
+          }
+        }
+      }
+    },
+    "Hide dough timers" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teig-Timer ausblenden"
+          }
+        }
+      }
+    },
+    "Change nothing" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nichts ändern"
+          }
+        }
+      }
+    },
+    "Dough timers on the Lock Screen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teig-Timer im Sperrbildschirm"
+          }
+        }
+      }
+    },
+    "As soon as the hub is connected and the oven heats up (over 100 °C or climbing quickly): either the oven temperature is shown in the dough timer (out of the fridge, serving) instead of a separate oven display, or the dough timers are removed from the Lock Screen. Knead timers stay." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sobald der Hub verbunden ist und der Ofen aufheizt (über 100 °C oder schnell steigend): Entweder steht die Ofentemperatur im Teig-Timer (Kühlschrank raus, Servieren) statt in einer eigenen Ofenanzeige, oder die Teig-Timer verschwinden vom Sperrbildschirm. Knet-Timer bleiben."
           }
         }
       }

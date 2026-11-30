@@ -26,6 +26,8 @@ final class LiveActivityManager {
     // MARK: Teig-Timer
     /// true, solange der Ofen aufheizt/läuft und die Teig-Timer deshalb ausgeblendet sind (setzt der `OvenMonitor`)
     var doughTimersSuppressed = false
+    /// Ofentemperatur, die in den Teig-Timern mit angezeigt wird (setzt der `OvenMonitor`), nil = keine
+    private(set) var ovenForDough: (temperature: Int, target: Int)?
 
     func refreshDough(_ recipes: [RecipeSetupData], now: Date = Date()) {
         for recipe in recipes {
@@ -35,7 +37,34 @@ final class LiveActivityManager {
                 end(id: id)
                 continue
             }
-            show(id: id, state: .init(title: next.title, subtitle: recipe.displayName, endDate: next.date, symbol: next.symbol))
+            show(id: id, state: .init(title: next.title, subtitle: recipe.displayName, endDate: next.date, symbol: next.symbol,
+                                      ovenTemperature: ovenForDough?.temperature, ovenTarget: ovenForDough?.target))
+        }
+    }
+
+    /// Läuft gerade mindestens ein Teig-Timer im Sperrbildschirm?
+    var hasDoughTimer: Bool { !doughActivities.isEmpty }
+
+    /// Ofentemperatur in alle laufenden Teig-Timer schreiben (nil: wieder entfernen)
+    func setOvenForDough(temperature: Int?, target: Int?) {
+        if let temperature, let target {
+            ovenForDough = (temperature, target)
+        } else {
+            guard ovenForDough != nil else { return }
+            ovenForDough = nil
+        }
+        for activity in doughActivities {
+            var state = activity.content.state
+            state.ovenTemperature = ovenForDough?.temperature
+            state.ovenTarget = ovenForDough?.target
+            let content = ActivityContent(state: state, staleDate: activity.content.staleDate)
+            Task { await activity.update(content) }
+        }
+    }
+
+    private var doughActivities: [Activity<PizzaActivityAttributes>] {
+        Activity<PizzaActivityAttributes>.activities.filter {
+            $0.attributes.id != "oven" && !$0.attributes.id.hasPrefix("knead-") && [.active, .stale].contains($0.activityState)
         }
     }
 
@@ -43,9 +72,7 @@ final class LiveActivityManager {
 
     /// Alle Teig-Timer beenden (Ofen- und Knet-Anzeigen bleiben)
     func endAllDough() {
-        for activity in Activity<PizzaActivityAttributes>.activities {
-            let id = activity.attributes.id
-            guard id != "oven", !id.hasPrefix("knead-") else { continue }
+        for activity in doughActivities {
             Task { await activity.end(nil, dismissalPolicy: .immediate) }
         }
     }

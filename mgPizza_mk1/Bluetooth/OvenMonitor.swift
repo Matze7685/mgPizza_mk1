@@ -75,21 +75,32 @@ class OvenMonitor: NSObject, ObservableObject {
     /// Ofentemperatur in Dynamic Island / Sperrbildschirm (Fühler 1)
     @AppStorage("ovenLiveActivity") var showLiveActivity: Bool = true {
         willSet { objectWillChange.send() }
-        didSet { showLiveActivity ? refreshLiveActivity(force: true) : LiveActivityManager.shared.endOven() }
+        didSet {
+            if showLiveActivity {
+                refreshLiveActivity(force: true)
+            } else {
+                LiveActivityManager.shared.endOven()
+                LiveActivityManager.shared.setOvenForDough(temperature: nil, target: nil)
+            }
+        }
     }
 
-    /// Teig-Timer (Herausnehmen/Servieren) im Sperrbildschirm beenden, sobald der Ofen aufheizt
-    @AppStorage(AppKeys.hideDoughTimersWhenOvenHeats) var hideDoughTimersWhenHeating: Bool = true {
+    /// Was mit den Teig-Timern (Herausnehmen/Servieren) im Sperrbildschirm passiert, sobald der Ofen aufheizt
+    @AppStorage(AppKeys.ovenDoughTimerMode) var doughTimerMode: OvenDoughTimerMode = .combine {
         willSet { objectWillChange.send() }
         didSet {
             keepDoughTimers = false
-            hideDoughTimersWhenHeating ? checkOvenHeating() : showDoughTimersAgain()
+            applyDoughTimerMode()
         }
     }
-    /// true, sobald erkannt wurde, dass der Ofen aufheizt, und die Teig-Timer ausgeblendet wurden
-    @Published private(set) var doughTimersHidden = false
+    /// true, sobald erkannt wurde, dass der Ofen aufheizt (bis zum Stoppen der Überwachung)
+    @Published private(set) var ovenStarted = false
     /// Teig-Timer wurden von Hand wieder eingeblendet -> bis zum Stoppen nicht erneut ausblenden
-    private var keepDoughTimers = false
+    @Published private(set) var keepDoughTimers = false
+    /// Teig-Timer sind gerade wegen des Ofens ausgeblendet
+    var doughTimersHidden: Bool { ovenStarted && !keepDoughTimers && doughTimerMode == .hide }
+    /// Ofentemperatur wird gerade in den Teig-Timern angezeigt (statt einer eigenen Ofenanzeige)
+    private var combineWithDough: Bool { ovenStarted && showLiveActivity && doughTimerMode == .combine }
     /// Ab dieser Temperatur (Fühler 1 oder 2) gilt der Ofen als gestartet …
     private static let ovenOnTemperature: Double = 100
     /// … oder wenn er schneller als so viele °C pro Minute wärmer wird
@@ -97,9 +108,9 @@ class OvenMonitor: NSObject, ObservableObject {
 
     var hubOffDate: Date? { hubOnSince?.addingTimeInterval(Self.hubAutoOff) }
 
-    /// Ofen verbunden und Temperatur steigt -> Teig-Timer im Sperrbildschirm beenden (einmal pro Ofensitzung)
+    /// Ofen verbunden und Temperatur steigt -> Teig-Timer anpassen (einmal pro Ofensitzung)
     private func checkOvenHeating() {
-        guard hideDoughTimersWhenHeating, isActive, !doughTimersHidden, !keepDoughTimers else { return }
+        guard isActive, !ovenStarted else { return }
         let heating = (0..<OoniHub.probeCount).contains { probe in
             guard let temp = temperatures[probe] else { return false }
             if temp >= Self.ovenOnTemperature { return true }
@@ -107,17 +118,24 @@ class OvenMonitor: NSObject, ObservableObject {
             return false
         }
         guard heating else { return }
-        doughTimersHidden = true
-        LiveActivityManager.shared.doughTimersSuppressed = true
-        LiveActivityManager.shared.endAllDough()
+        ovenStarted = true
+        applyDoughTimerMode()
     }
 
-    /// Teig-Timer wieder zulassen; sie erscheinen beim nächsten Verlassen der App wieder im Sperrbildschirm.
-    /// `keep`: von Hand eingeblendet -> bis zum Stoppen der Überwachung nicht erneut ausblenden
-    func showDoughTimersAgain(keep: Bool = false) {
-        keepDoughTimers = keep
-        doughTimersHidden = false
-        LiveActivityManager.shared.doughTimersSuppressed = false
+    /// Einstellung „Wenn der Ofen aufheizt“ auf die laufenden Anzeigen anwenden
+    private func applyDoughTimerMode() {
+        let manager = LiveActivityManager.shared
+        manager.doughTimersSuppressed = doughTimersHidden
+        if doughTimersHidden { manager.endAllDough() }
+        if !combineWithDough { manager.setOvenForDough(temperature: nil, target: nil) }
+        refreshLiveActivity(force: true)
+    }
+
+    /// Teig-Timer wieder einblenden und bis zum Stoppen der Überwachung nicht erneut ausblenden;
+    /// sie erscheinen beim nächsten Verlassen der App wieder im Sperrbildschirm.
+    func showDoughTimersAgain() {
+        keepDoughTimers = true
+        applyDoughTimerMode()
     }
 
     /// Nach Tastendruck am Hub: 45-Minuten-Zähler neu starten
@@ -198,7 +216,10 @@ class OvenMonitor: NSObject, ObservableObject {
         history = []
         lastLiveTemp = nil
         LiveActivityManager.shared.endOven()
-        showDoughTimersAgain()
+        ovenStarted = false
+        keepDoughTimers = false
+        LiveActivityManager.shared.doughTimersSuppressed = false
+        LiveActivityManager.shared.setOvenForDough(temperature: nil, target: nil)
     }
 
     // MARK: Kurve und Vorhersage
@@ -244,7 +265,15 @@ class OvenMonitor: NSObject, ObservableObject {
         if !force, now.timeIntervalSince(lastLiveUpdate) < 15, let last = lastLiveTemp, abs(last - temp) < 5 { return }
         lastLiveUpdate = now
         lastLiveTemp = temp
-        LiveActivityManager.shared.showOven(temperature: temp, target: target0, ready: readyDate(0, now: now), reached: temp >= target0)
+        let manager = LiveActivityManager.shared
+        if combineWithDough && manager.hasDoughTimer {
+            // Temperatur steht im Teig-Timer -> keine zweite Ofenanzeige
+            manager.endOven()
+            manager.setOvenForDough(temperature: Int(temp), target: Int(target0))
+        } else {
+            manager.setOvenForDough(temperature: combineWithDough ? Int(temp) : nil, target: combineWithDough ? Int(target0) : nil)
+            manager.showOven(temperature: temp, target: target0, ready: readyDate(0, now: now), reached: temp >= target0)
+        }
     }
 
     private func scan() {

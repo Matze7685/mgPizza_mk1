@@ -35,8 +35,18 @@ nonisolated enum AppKeys {
     static let showIntro = "showIntro"
     /// Live Activities nur auf dem Sperrbildschirm, in der Dynamic Island nur ein kleines Symbol
     static let hideIsland = "hideIsland"
-    /// Teig-Timer (Herausnehmen/Servieren) im Sperrbildschirm beenden, sobald der Ofen aufheizt
-    static let hideDoughTimersWhenOvenHeats = "hideDoughTimersWhenOvenHeats"
+    /// Was mit den Teig-Timern passiert, sobald der Ofen aufheizt (`OvenDoughTimerMode`)
+    static let ovenDoughTimerMode = "ovenDoughTimerMode"
+}
+
+/// Teig-Timer (Herausnehmen/Servieren) im Sperrbildschirm, sobald der Ofen aufheizt
+nonisolated enum OvenDoughTimerMode: String, CaseIterable {
+    /// Ofentemperatur im Teig-Timer anzeigen (statt einer eigenen Ofenanzeige)
+    case combine
+    /// Teig-Timer beenden
+    case hide
+    /// nichts ändern
+    case off
 }
 
 /// Der Anlass, der gerade in der App offen ist (Werte liegen in den Einstellungen, siehe `AppKeys.menu…`/`guest…`)

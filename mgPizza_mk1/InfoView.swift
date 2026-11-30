@@ -206,7 +206,7 @@ enum Changelog {
 
     static let entries: [Entry] = [
         Entry(version: "1.13", builds: "90–95", date: "30.11.26", title: "Einkaufsliste sortieren", changes: [
-            "Ofen: sobald der Ooni-Hub verbunden ist und der Ofen aufheizt, verschwinden die Teig-Timer vom Sperrbildschirm (abschaltbar unter Ofentemperatur, dort auch „Teig-Timer wieder anzeigen“)",
+            "Ofen: sobald der Ooni-Hub verbunden ist und der Ofen aufheizt, zeigt der Teig-Timer im Sperrbildschirm die Ofentemperatur mit an (statt einer zweiten Ofenanzeige); unter Ofentemperatur › „Wenn der Ofen aufheizt“ stattdessen Teig-Timer ausblenden oder nichts ändern",
             "Anlass mit festen Mengen: nach dem Einspielen einer Sicherung zeigt der Anlass wieder alle Pizzen (Übersicht und Detail stimmen überein)",
             "Dynamic Island: Timer wird wieder vollständig angezeigt (23:50 statt 23:5, auch mit Stunden); in der schmalen, senkrechten Island des iPhone Duo stattdessen Stunden-Balken (einer pro verbleibende Stunde) und ein Ring für die letzte Stunde",
             "Einstellungen: Timer in der Dynamic Island ausschaltbar, Sperrbildschirm bleibt",
