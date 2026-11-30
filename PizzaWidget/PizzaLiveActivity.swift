@@ -119,14 +119,15 @@ struct PizzaLiveActivity: Widget {
     /// Dann zeigt die Island stattdessen einen Fortschrittsring.
     private struct CompactCountdown: View {
         let state: PizzaActivityAttributes.ContentState
-        @Environment(\.isDynamicIslandLimitedInWidth) private var limitedWidth
 
         var body: some View {
-            if limitedWidth {
-                ProgressRing(state: state)
-            } else {
-                PizzaLiveActivity.sizedCountdown(state.endDate, font: .system(.body, design: .rounded).weight(.semibold))
-                    .foregroundStyle(.orange)
+            IslandWidthReader { limitedWidth in
+                if limitedWidth {
+                    ProgressRing(state: state)
+                } else {
+                    PizzaLiveActivity.sizedCountdown(state.endDate, font: .system(.body, design: .rounded).weight(.semibold))
+                        .foregroundStyle(.orange)
+                }
             }
         }
     }
@@ -135,17 +136,43 @@ struct PizzaLiveActivity: Widget {
     /// In der schmalen (senkrechten) Island steht das Symbol schon im Ring, daher dort eine Pizza.
     private struct CompactLeading: View {
         let state: PizzaActivityAttributes.ContentState
-        @Environment(\.isDynamicIslandLimitedInWidth) private var limitedWidth
 
         var body: some View {
-            if limitedWidth && state.islandHidden != true && state.temperature == nil {
-                Text("🍕")
-                    .font(.system(size: 16))
-            } else {
-                Image(systemName: state.symbol)
-                    .foregroundStyle(.orange)
+            IslandWidthReader { limitedWidth in
+                if limitedWidth && state.islandHidden != true && state.temperature == nil {
+                    Text("🍕")
+                        .font(.system(size: 16))
+                } else {
+                    Image(systemName: state.symbol)
+                        .foregroundStyle(.orange)
+                }
             }
         }
+    }
+
+    /// Liest `isDynamicIslandLimitedInWidth` (gibt es erst ab iOS 27); auf älteren Systemen immer `false`.
+    private struct IslandWidthReader<Content: View>: View {
+        let content: (Bool) -> Content
+
+        init(@ViewBuilder content: @escaping (Bool) -> Content) {
+            self.content = content
+        }
+
+        var body: some View {
+            if #available(iOS 27.0, *) {
+                LimitedWidthReader(content: content)
+            } else {
+                content(false)
+            }
+        }
+    }
+
+    @available(iOS 27.0, *)
+    private struct LimitedWidthReader<Content: View>: View {
+        @Environment(\.isDynamicIslandLimitedInWidth) private var limitedWidth
+        let content: (Bool) -> Content
+
+        var body: some View { content(limitedWidth) }
     }
 
     /// Ring, der sich bis zum Ende des Timers leert (läuft von selbst weiter, ohne App-Update).
