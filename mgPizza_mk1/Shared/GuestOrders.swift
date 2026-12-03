@@ -53,12 +53,28 @@ struct GuestEvening: Codable, Identifiable, Hashable {
     var fixedCounts: [String: Int]?
     /// Bei festen Mengen: Zusatzzutaten pro Sorte (Pizza-Name -> Extras), gelten für jede Pizza dieser Sorte
     var fixedExtras: [String: [String]]?
+    /// Archiv: true = von Hand archiviert, false = von Hand zurückgeholt, nil = automatisch (siehe `isArchived`)
+    var archived: Bool?
+    /// Einkaufsliste dieses Anlasses wurde nach dem Ende schon geleert
+    var shoppingCleared: Bool?
 
     /// Pizzen werden mit festen Mengen geplant (ohne Gästeliste und Gästeseite)
     var isFixed: Bool { fixedCounts != nil }
 
     /// Anlass vorbei: als erledigt markiert oder Datum liegt vor heute (Wechsel automatisch um Mitternacht)
     var isPast: Bool { done == true || date < Calendar.current.startOfDay(for: .now) }
+
+    /// Nach so vielen Tagen wandert ein vergangener Anlass von selbst ins Archiv
+    static let autoArchiveDays = 7
+
+    /// Im Archiv: von Hand archiviert oder vorbei und älter als `autoArchiveDays` Tage (außer von Hand zurückgeholt)
+    var isArchived: Bool {
+        if let archived { return archived }
+        guard isPast else { return false }
+        let limit = Calendar.current.date(byAdding: .day, value: -Self.autoArchiveDays,
+                                          to: Calendar.current.startOfDay(for: .now)) ?? .now
+        return date < limit
+    }
 }
 
 enum GuestEvenings {
@@ -84,6 +100,8 @@ enum GuestEvenings {
             merged.orderCount = evening.orderCount ?? list[i].orderCount
             merged.pizzaCount = evening.pizzaCount ?? list[i].pizzaCount
             merged.publishedAt = evening.publishedAt ?? list[i].publishedAt
+            merged.archived = evening.archived ?? list[i].archived
+            merged.shoppingCleared = evening.shoppingCleared ?? list[i].shoppingCleared
             list[i] = merged
         } else {
             list.append(evening)
@@ -93,6 +111,39 @@ enum GuestEvenings {
 
     static func remove(id: String) {
         save(all.filter { $0.id != id })
+    }
+
+    /// Ins Archiv legen (true) oder zurückholen (false)
+    static func setArchived(_ archived: Bool, id: String) {
+        var list = all
+        guard let i = list.firstIndex(where: { $0.id == id }) else { return }
+        list[i].archived = archived
+        save(list)
+    }
+
+    /// Anlass löschen: Gästelink abschalten, aus der Übersicht nehmen, ggf. aktuellen Anlass leeren
+    static func delete(_ evening: GuestEvening) async {
+        if evening.publishedAt != nil { try? await GuestOrderService.current.deleteEvent(id: evening.id) }
+        remove(id: evening.id)
+        if evening.id == CurrentEvent.id { CurrentEvent.clear() }
+    }
+
+    /// Einkaufslisten vergangener Anlässe einmalig leeren (Einträge des Anlasses und seines geplanten Teigs).
+    /// Läuft beim Öffnen der Anlass-Übersicht, damit auch Anlässe erfasst werden, die um Mitternacht von selbst enden.
+    @MainActor
+    static func clearShoppingOfPastEvents(in context: ModelContext) {
+        var list = all
+        var changed = false
+        for i in list.indices where list[i].isPast && list[i].shoppingCleared != true {
+            let title = list[i].title
+            // Gleicher Titel bei einem laufenden Anlass (z. B. jedes Mal „Pizzaabend“): dessen Liste nicht anfassen
+            if !list.contains(where: { !$0.isPast && $0.title == title }) {
+                ShoppingItem.removeEvent(title: title, in: context)
+            }
+            list[i].shoppingCleared = true
+            changed = true
+        }
+        if changed { save(list) }
     }
 
     static func newID() -> String {

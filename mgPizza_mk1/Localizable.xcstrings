@@ -6132,16 +6132,6 @@
         }
       }
     },
-    "No pizzas available – choose them in “Pizzas & amounts”." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Keine Pizzen auswählbar – wähle sie unter „Pizzen & Mengen“."
-          }
-        }
-      }
-    },
     "Orders from the guest page are counted automatically. Without guest page: enter the counts by hand under “Pizzas ordered”. Swipe an order to release it for a new phone or to delete it." : {
       "localizations" : {
         "de" : {
@@ -6358,16 +6348,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Anlass als erledigt markieren"
-          }
-        }
-      }
-    },
-    "An event moves to “Past” automatically at midnight after its day, or right away when you mark it as done. Orders are then closed." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ein Anlass wandert automatisch um Mitternacht nach seinem Tag zu „Vergangene“, oder sofort, wenn du ihn als erledigt markierst. Die Bestellung wird dann geschlossen."
           }
         }
       }
@@ -8448,6 +8428,96 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sobald der Hub verbunden ist und der Ofen aufheizt (über 100 °C oder schnell steigend): Entweder steht die Ofentemperatur im Teig-Timer (Kühlschrank raus, Servieren) statt in einer eigenen Ofenanzeige, oder die Teig-Timer verschwinden vom Sperrbildschirm. Knet-Timer bleiben."
+          }
+        }
+      }
+    },
+    "Event archive" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archiv"
+          }
+        }
+      }
+    },
+    "Archive is empty" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archiv ist leer"
+          }
+        }
+      }
+    },
+    "Past events move to the archive %lld days after their date. Swipe an event to archive it right away." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vergangene Anlässe wandern %lld Tage nach ihrem Datum ins Archiv. Zum sofortigen Archivieren einen Anlass nach links wischen."
+          }
+        }
+      }
+    },
+    "No pizzas available – choose them in Settings › “Pizzas & amounts”." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Pizzen auswählbar – wähle sie unter Einstellungen › „Pizzen & Mengen“."
+          }
+        }
+      }
+    },
+    "An event moves to “Past” automatically at midnight after its day, or right away when you mark it as done. Orders are then closed and its shopping list is cleared. After %lld days it moves to the archive." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Anlass wandert automatisch um Mitternacht nach seinem Tag zu „Vergangene“, oder sofort, wenn du ihn als erledigt markierst. Die Bestellung wird dann geschlossen und seine Einkaufsliste geleert. Nach %lld Tagen kommt er ins Archiv."
+          }
+        }
+      }
+    },
+    "Dough balls" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teiglinge"
+          }
+        }
+      }
+    },
+    "Dough in advance" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teig vorab"
+          }
+        }
+      }
+    },
+    "Use estimate: %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schätzung übernehmen: %lld"
+          }
+        }
+      }
+    },
+    "Not everyone has ordered yet: the estimate counts the pizzas ordered so far plus one per guest still missing (%lld of %lld). Change the number if your guests usually eat more, then plan the dough." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch haben nicht alle bestellt: Die Schätzung zählt die bisher bestellten Pizzen plus eine pro Gast, der noch fehlt (%1$lld von %2$lld). Ändere die Zahl, wenn deine Gäste meist mehr essen, und plane dann den Teig."
           }
         }
       }

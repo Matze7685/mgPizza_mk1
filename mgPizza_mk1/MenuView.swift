@@ -6,7 +6,8 @@
 import SwiftData
 import SwiftUI
 
-/// Tab „Anlass“: alle Anlässe auf einen Blick, neuen Anlass anlegen. Pizzen und Mengen liegen im Untermenü.
+/// Tab „Anlass“: alle Anlässe auf einen Blick, neuen Anlass anlegen. Ältere Anlässe liegen im Archiv,
+/// Pizzen und Mengen in den Einstellungen.
 struct EventsView: View {
     @Environment(\.modelContext) private var modelContext
     @AppStorage(AppKeys.menuEventID) private var eventID = ""
@@ -21,8 +22,10 @@ struct EventsView: View {
     @ObservedObject private var router = AppRouter.shared
     @State private var deleting: GuestEvening?
 
-    private var upcoming: [GuestEvening] { evenings.filter { !$0.isPast }.sorted { $0.date < $1.date } }
-    private var past: [GuestEvening] { evenings.filter(\.isPast).sorted { $0.date > $1.date } }
+    private var active: [GuestEvening] { evenings.filter { !$0.isArchived } }
+    private var upcoming: [GuestEvening] { active.filter { !$0.isPast }.sorted { $0.date < $1.date } }
+    private var past: [GuestEvening] { active.filter(\.isPast).sorted { $0.date > $1.date } }
+    private var archivedCount: Int { evenings.filter(\.isArchived).count }
 
     var body: some View {
         List {
@@ -45,12 +48,18 @@ struct EventsView: View {
             if !past.isEmpty {
                 Section("Past") { ForEach(past) { row($0) } }
             }
-            Section {
-                NavigationLink { MenuSettingsView() } label: {
-                    Label("Pizzas & amounts", systemImage: "slider.horizontal.3")
+            if archivedCount > 0 {
+                Section {
+                    NavigationLink { ArchivedEventsView() } label: {
+                        LabeledContent {
+                            Text("\(archivedCount)")
+                        } label: {
+                            Label("Event archive", systemImage: "archivebox")
+                        }
+                    }
+                } footer: {
+                    Text("Past events move to the archive \(GuestEvening.autoArchiveDays) days after their date. Swipe an event to archive it right away.")
                 }
-            } footer: {
-                Text("Which pizzas can be chosen, toppings per pizza, extra amounts and settings of the guest page.")
             }
         }
         .sheet(isPresented: $showingNew, onDismiss: {
@@ -68,7 +77,7 @@ struct EventsView: View {
         .confirmationDialog("Delete “\(deleting?.title ?? "")”?", isPresented: Binding { deleting != nil } set: { if !$0 { deleting = nil } },
                             titleVisibility: .visible) {
             Button("Delete event", role: .destructive) {
-                if let evening = deleting { Task { await delete(evening) } }
+                if let evening = deleting { Task { await GuestEvenings.delete(evening); reload() } }
                 deleting = nil
             }
         } message: {
@@ -77,10 +86,12 @@ struct EventsView: View {
         .refreshable { await refreshCounts() }
         .onAppear {
             migrate()
-            reload()
             MenuPizza.seedIfNeeded(into: modelContext)
             MenuPizza.seedMoreIfNeeded(into: modelContext)
             MenuPizza.addGratedCheeseIfNeeded(into: modelContext)
+            // Vorbei: Einkaufsliste des Anlasses abschließen
+            GuestEvenings.clearShoppingOfPastEvents(in: modelContext)
+            reload()
         }
         .onChange(of: router.openEvening) { _, open in if open == nil { reload() } }
         // Schnellaktion „Bestellungen“: aktuellen Anlass öffnen
@@ -94,25 +105,15 @@ struct EventsView: View {
 
     private func row(_ evening: GuestEvening) -> some View {
         Button { router.openEvening = evening } label: {
-            HStack(spacing: 12) {
-                VStack(spacing: 0) {
-                    Text(evening.date.formatted(.dateTime.day())).font(.title2.bold())
-                    Text(evening.date.formatted(.dateTime.month(.abbreviated))).font(.caption.smallCaps())
-                }
-                .frame(width: 46, height: 46)
-                .background(.tint.opacity(evening.isPast ? 0.08 : 0.18), in: RoundedRectangle(cornerRadius: 10))
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(evening.title).font(.headline).foregroundStyle(.primary)
-                    Text(evening.date.formatted(.dateTime.weekday(.wide).hour().minute()))
-                        .font(.caption).foregroundStyle(.secondary)
-                    Text(details(evening)).font(.caption).foregroundStyle(.secondary)
-                }
-                Spacer()
-                Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.tertiary)
-            }
-            .padding(.vertical, 2)
+            EventRowLabel(evening: evening)
         }
+        // Ganz durchwischen = archivieren
         .swipeActions(edge: .trailing) {
+            Button("Archive", systemImage: "archivebox") {
+                GuestEvenings.setArchived(true, id: evening.id)
+                reload()
+            }
+            .tint(.orange)
             Button("Delete", systemImage: "trash") { deleting = evening }
                 .tint(.red)
         }
@@ -122,22 +123,6 @@ struct EventsView: View {
                     .tint(.blue)
             }
         }
-    }
-
-    private func details(_ evening: GuestEvening) -> String {
-        if let counts = evening.fixedCounts {
-            let total = counts.values.reduce(0, +)
-            return String(localized: "\(total) pizzas · fixed quantities")
-        }
-        var parts = [String(localized: "\(evening.guests.count) guests")]
-        if let count = evening.orderCount { parts.append(String(localized: "\(count) orders")) }
-        if let pizzas = evening.pizzaCount, pizzas > 0 { parts.append(String(localized: "\(pizzas) pizzas")) }
-        if evening.publishedAt == nil {
-            parts.append(String(localized: "not published"))
-        } else if evening.closed {
-            parts.append(String(localized: "orders closed"))
-        }
-        return parts.joined(separator: " · ")
     }
 
     private func reload() { evenings = GuestEvenings.all }
@@ -153,25 +138,105 @@ struct EventsView: View {
         GuestEvenings.save([old])
     }
 
-    private func delete(_ evening: GuestEvening) async {
-        if evening.publishedAt != nil { try? await GuestOrderService.current.deleteEvent(id: evening.id) }
-        GuestEvenings.remove(id: evening.id)
-        if evening.id == eventID {
-            CurrentEvent.clear()   // Der gelöschte Anlass war der aktuelle: leer weitermachen
-        }
-        reload()
-    }
-
-    /// Bestellanzahl aller veröffentlichten Anlässe neu abholen
+    /// Bestellanzahl aller laufenden veröffentlichten Anlässe neu abholen (archivierte nicht)
     private func refreshCounts() async {
         let service = GuestOrderService.current
-        for evening in evenings where evening.publishedAt != nil {
+        for evening in active where evening.publishedAt != nil {
             guard let orders = try? await service.fetchOrders(id: evening.id) else { continue }
             var updated = evening
             updated.orderCount = orders.count
             GuestEvenings.upsert(updated)
         }
         reload()
+    }
+}
+
+/// Zeile eines Anlasses: Datum als Kachel, Titel, Wochentag/Uhrzeit, Gäste/Bestellungen
+struct EventRowLabel: View {
+    let evening: GuestEvening
+
+    var body: some View {
+        HStack(spacing: 12) {
+            VStack(spacing: 0) {
+                Text(evening.date.formatted(.dateTime.day())).font(.title2.bold())
+                Text(evening.date.formatted(.dateTime.month(.abbreviated))).font(.caption.smallCaps())
+            }
+            .frame(width: 46, height: 46)
+            .background(.tint.opacity(evening.isPast ? 0.08 : 0.18), in: RoundedRectangle(cornerRadius: 10))
+            VStack(alignment: .leading, spacing: 3) {
+                Text(evening.title).font(.headline).foregroundStyle(.primary)
+                Text(evening.date.formatted(.dateTime.weekday(.wide).hour().minute()))
+                    .font(.caption).foregroundStyle(.secondary)
+                Text(details).font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer()
+            Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.tertiary)
+        }
+        .padding(.vertical, 2)
+    }
+
+    private var details: String {
+        if let counts = evening.fixedCounts {
+            let total = counts.values.reduce(0, +)
+            return String(localized: "\(total) pizzas · fixed quantities")
+        }
+        var parts = [String(localized: "\(evening.guests.count) guests")]
+        if let count = evening.orderCount { parts.append(String(localized: "\(count) orders")) }
+        if let pizzas = evening.pizzaCount, pizzas > 0 { parts.append(String(localized: "\(pizzas) pizzas")) }
+        if evening.publishedAt == nil {
+            parts.append(String(localized: "not published"))
+        } else if evening.closed {
+            parts.append(String(localized: "orders closed"))
+        }
+        return parts.joined(separator: " · ")
+    }
+}
+
+/// Archiv: ältere und von Hand archivierte Anlässe. Öffnen wie gewohnt, zurückholen oder löschen per Wischen.
+struct ArchivedEventsView: View {
+    @ObservedObject private var router = AppRouter.shared
+    @State private var evenings: [GuestEvening] = []
+    @State private var deleting: GuestEvening?
+
+    var body: some View {
+        List {
+            if evenings.isEmpty {
+                ContentUnavailableView("Archive is empty", systemImage: "archivebox")
+            }
+            ForEach(evenings) { evening in
+                Button { router.openEvening = evening } label: {
+                    EventRowLabel(evening: evening)
+                }
+                .swipeActions(edge: .trailing) {
+                    Button("Delete", systemImage: "trash") { deleting = evening }
+                        .tint(.red)
+                }
+                .swipeActions(edge: .leading) {
+                    Button("Restore", systemImage: "arrow.uturn.backward") {
+                        GuestEvenings.setArchived(false, id: evening.id)
+                        reload()
+                    }
+                    .tint(.green)
+                }
+            }
+        }
+        .navigationTitle("Event archive")
+        .navigationBarTitleDisplayMode(.inline)
+        .onAppear(perform: reload)
+        .onChange(of: router.openEvening) { _, open in if open == nil { reload() } }
+        .confirmationDialog("Delete “\(deleting?.title ?? "")”?", isPresented: Binding { deleting != nil } set: { if !$0 { deleting = nil } },
+                            titleVisibility: .visible) {
+            Button("Delete event", role: .destructive) {
+                if let evening = deleting { Task { await GuestEvenings.delete(evening); reload() } }
+                deleting = nil
+            }
+        } message: {
+            Text("The guest link stops working and the event disappears from the app.")
+        }
+    }
+
+    private func reload() {
+        evenings = GuestEvenings.all.filter(\.isArchived).sorted { $0.date > $1.date }
     }
 }
 
@@ -210,6 +275,8 @@ struct EventDetailView: View {
     @State private var pdfURL: URL?
     /// Pizzaabend-Assistent: vorbereitetes Teigrezept für diesen Anlass
     @State private var plannedDough: RecipeSetupData?
+    /// Teig vorab: von Hand geänderte Anzahl Teiglinge (nil = Schätzung aus den Gästen)
+    @State private var earlyDoughCount: Int?
     @Query(sort: \RecipeSetupData.createdAt, order: .reverse) private var doughRecipes: [RecipeSetupData]
     @Environment(\.scenePhase) private var scenePhase
 
@@ -243,6 +310,15 @@ struct EventDetailView: View {
     private var roundCount: Int { orderPizzas.filter { !$0.isDetroit }.reduce(0) { $0 + $1.orderCount } }
     private var detroitCount: Int { orderPizzas.filter(\.isDetroit).reduce(0) { $0 + $1.orderCount } }
     private var sauce: SauceRecipe? { SauceRecipe.preferred(sauces) }
+    /// Gäste ohne Bestellung
+    private var missingGuests: [String] { guests.filter { name in !orders.contains { $0.guest == name } } }
+    /// Teig vorab planen, solange noch nicht alle Gäste bestellt haben (Gästemodus, Anlass läuft noch)
+    private var showsEarlyDough: Bool { !isPast && !guests.isEmpty && !missingGuests.isEmpty }
+    /// Schätzung: bestellte runde Pizzen + eine Pizza pro Gast, der noch nicht bestellt hat.
+    /// Ohne Online-Bestellungen (Zahlen evtl. von Hand): mindestens eine Pizza pro Gast.
+    private var estimatedDoughBalls: Int {
+        orders.isEmpty ? max(roundCount, guests.count) : roundCount + missingGuests.count
+    }
 
     /// Der Anlass, wie er in der Übersicht gespeichert wird
     private var current: GuestEvening {
@@ -263,6 +339,7 @@ struct EventDetailView: View {
                     guestSection
                     menuSection
                     ordersSection
+                    if showsEarlyDough { earlyDoughSection }
                 }
                 if totalOrders > 0 { toppingsSection }
                 Section {
@@ -274,7 +351,7 @@ struct EventDetailView: View {
                     Button("Delete event", systemImage: "trash", role: .destructive) { confirmingDelete = true }
                 } footer: {
                     if !isDone && !isOverByDate {
-                        Text("An event moves to “Past” automatically at midnight after its day, or right away when you mark it as done. Orders are then closed.")
+                        Text("An event moves to “Past” automatically at midnight after its day, or right away when you mark it as done. Orders are then closed and its shopping list is cleared. After \(GuestEvening.autoArchiveDays) days it moves to the archive.")
                     }
                 }
                 if !status.isEmpty {
@@ -414,7 +491,7 @@ struct EventDetailView: View {
                 .opacity(pizza.orderCount > 0 ? 1 : 0.6)
             }
             if available.isEmpty {
-                Text("No pizzas available – choose them in “Pizzas & amounts”.").foregroundStyle(.secondary)
+                Text("No pizzas available – choose them in Settings › “Pizzas & amounts”.").foregroundStyle(.secondary)
             } else {
                 LabeledContent("Total", value: String(localized: "\(totalOrders) pizzas"))
                     .font(.headline)
@@ -498,7 +575,7 @@ struct EventDetailView: View {
                     }
                 }
                 if available.isEmpty {
-                    Text("No pizzas available – choose them in “Pizzas & amounts”.").foregroundStyle(.secondary)
+                    Text("No pizzas available – choose them in Settings › “Pizzas & amounts”.").foregroundStyle(.secondary)
                 }
             } label: {
                 LabeledContent("Pizzas on the menu", value: "\(eventPizzas.count)/\(available.count)")
@@ -582,9 +659,8 @@ struct EventDetailView: View {
                     }
                 }
             }
-            let missing = guests.filter { name in !orders.contains { $0.guest == name } }
-            if !orders.isEmpty && !missing.isEmpty {
-                Text("Still missing: \(missing.joined(separator: ", "))").font(.caption).foregroundStyle(.orange)
+            if !orders.isEmpty && !missingGuests.isEmpty {
+                Text("Still missing: \(missingGuests.joined(separator: ", "))").font(.caption).foregroundStyle(.orange)
             }
             DisclosureGroup {
                 ForEach(orderPizzas) { pizza in
@@ -601,6 +677,25 @@ struct EventDetailView: View {
         }
     }
 
+    // MARK: Teig vorab (noch nicht alle bestellt)
+
+    private var earlyDoughSection: some View {
+        let count = earlyDoughCount ?? estimatedDoughBalls
+        return Section {
+            Stepper(value: Binding { count } set: { earlyDoughCount = max(1, $0) }, in: 1...200) {
+                LabeledContent("Dough balls", value: "\(count)")
+            }
+            if earlyDoughCount != nil && earlyDoughCount != estimatedDoughBalls {
+                Button("Use estimate: \(estimatedDoughBalls)", systemImage: "arrow.counterclockwise") { earlyDoughCount = nil }
+            }
+            Button("Plan dough: \(count) dough balls", systemImage: "wand.and.stars") { planDough(detroit: false, count: count) }
+        } header: {
+            Text("Dough in advance")
+        } footer: {
+            Text("Not everyone has ordered yet: the estimate counts the pizzas ordered so far plus one per guest still missing (\(missingGuests.count) of \(guests.count)). Change the number if your guests usually eat more, then plan the dough.")
+        }
+    }
+
     private var toppingsSection: some View {
         Section {
             ForEach(MenuPizza.aggregatedToppings(of: orderPizzas), id: \.key) { item in
@@ -611,7 +706,8 @@ struct EventDetailView: View {
                 AppRouter.shared.selectedTab = .shopping
             }
             // Pizzaabend-Assistent: passender Teig mit Servierzeit = Anlass
-            if roundCount > 0 {
+            // Solange Gäste fehlen, plant „Teig vorab“ den runden Teig
+            if roundCount > 0 && !(showsEarlyDough && !isFixed) {
                 Button("Plan dough: \(roundCount) dough balls", systemImage: "wand.and.stars") { planDough(detroit: false) }
             }
             if detroitCount > 0 {
@@ -631,7 +727,7 @@ struct EventDetailView: View {
 
     /// Teig für diesen Anlass vorbereiten: bestes bisheriges Rezept des Stils als Vorlage,
     /// Anzahl aus den Bestellungen, Servieren zum Datum des Anlasses. Öffnet die Teig-Einstellungen zum Prüfen.
-    private func planDough(detroit: Bool) {
+    private func planDough(detroit: Bool, count: Int? = nil) {
         let sameStyle = doughRecipes.filter { $0.isDetroit == detroit }
         let base = sameStyle.max { ($0.rating, $0.createdAt) < ($1.rating, $1.createdAt) }
         let recipe = base?.copyAsTemplate() ?? RecipeSetupData()
@@ -643,7 +739,7 @@ struct EventDetailView: View {
             recipe.kneadSteps = KneadStep.plan(forStyle: "detroit")
             recipe.applyDetroitWeight()
         }
-        recipe.doughBallsCount = Double(max(detroit ? detroitCount : roundCount, 1))
+        recipe.doughBallsCount = Double(max(count ?? (detroit ? detroitCount : roundCount), 1))
         recipe.name = detroit ? "\(title) · Detroit" : title
         // Zeitplan nach Uhrzeit: Servieren = Anlass, raus aus dem Kühlschrank = Servieren − Raumgare
         let serving = max(date, Date().addingTimeInterval(3600))
@@ -765,9 +861,10 @@ struct EventDetailView: View {
         }
     }
 
-    /// Anlass erledigt: wandert zu „Vergangene“, Bestellung wird geschlossen
+    /// Anlass erledigt: wandert zu „Vergangene“, Bestellung wird geschlossen, Einkaufsliste des Anlasses abgeschlossen
     private func markDone() {
         isDone = true
+        ShoppingItem.removeEvent(title: title, in: modelContext)
         if !ordersClosed {
             ordersClosed = true
             if isPublished { Task { await publish(quiet: true) } }
