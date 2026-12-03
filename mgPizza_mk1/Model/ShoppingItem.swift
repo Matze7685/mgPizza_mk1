@@ -44,4 +44,12 @@ class ShoppingItem {
         old.filter { $0.source == source && !$0.isDone }.forEach { context.delete($0) }
         add(items, source: source, to: context)
     }
+
+    /// Anlass erledigt: seine Einträge entfernen, abgehakt oder nicht – Belag/Sauce (Quelle = Titel) und der dafür
+    /// geplante Teig (Quelle = Titel bzw. „Titel · Detroit“)
+    static func removeEvent(title: String, in context: ModelContext) {
+        guard !title.isEmpty else { return }
+        let all = (try? context.fetch(FetchDescriptor<ShoppingItem>())) ?? []
+        all.filter { $0.source == title || $0.source.hasPrefix(title + " · ") }.forEach { context.delete($0) }
+    }
 }

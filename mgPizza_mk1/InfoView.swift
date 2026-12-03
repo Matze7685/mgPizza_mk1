@@ -205,6 +205,13 @@ enum Changelog {
     }
 
     static let entries: [Entry] = [
+        Entry(version: "1.14", builds: "96", date: "03.12.26", title: "Anlässe aufräumen", changes: [
+            "Anlass erledigt: seine Einkaufsliste (Belag, Sauce, geplanter Teig) wird abgeschlossen und geleert – auch wenn der Anlass um Mitternacht von selbst endet",
+            "Archiv für Anlässe: vergangene Anlässe wandern 7 Tage nach ihrem Datum von selbst ins Archiv; nach links wischen › „Archivieren“ geht sofort. Im Archiv öffnen, zurückholen oder löschen",
+            "„Pizzen & Mengen“ ist vom Anlass-Tab in die Einstellungen umgezogen",
+            "Teig vorab: solange noch nicht alle Gäste bestellt haben, Teig nach Gästeanzahl planen (bestellte Pizzen + eine pro fehlendem Gast, Zahl änderbar)",
+            "Gästeseite: „Allergien & Vorlieben“ entfernt, Zutaten zum Ankreuzen in 2 Spalten, Tomatensauce, Reibekäse und Mozzarella zuerst, danach alphabetisch",
+        ]),
         Entry(version: "1.13", builds: "90–95", date: "30.11.26", title: "Einkaufsliste sortieren", changes: [
             "Ofen: sobald der Ooni-Hub verbunden ist und der Ofen aufheizt, zeigt der Teig-Timer im Sperrbildschirm die Ofentemperatur mit an (statt einer zweiten Ofenanzeige); unter Ofentemperatur › „Wenn der Ofen aufheizt“ stattdessen Teig-Timer ausblenden oder nichts ändern",
             "Anlass mit festen Mengen: nach dem Einspielen einer Sicherung zeigt der Anlass wieder alle Pizzen (Übersicht und Detail stimmen überein)",

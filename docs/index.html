@@ -133,7 +133,16 @@ async function unbind() {
   if (r.ok) myGuest = "";
   showNames();
 }
-let event, guest = "", extras = [], extraSel = [], customExtra = "", counts = [], without = [], customCount = 0, customToppings = new Set(), pool = [], note = "", hadOrder = false, diet = new Set(), dietOther = "";
+let event, guest = "", extras = [], extraSel = [], customExtra = "", counts = [], without = [], customCount = 0, customToppings = new Set(), pool = [], note = "", hadOrder = false;
+
+// Reihenfolge der Zutaten: Tomatensauce, Reibekäse, Mozzarella immer zuerst, danach alphabetisch
+const FIRST_INGREDIENTS = [["tomatensauce", "tomato sauce", "pizzasauce"], ["reibekäse", "pizza cheese"], ["mozzarella"]];
+function ingredientRank(name) {
+  const n = (name || "").toLowerCase();
+  const i = FIRST_INGREDIENTS.findIndex(keys => keys.some(k => n.includes(k)));
+  return i < 0 ? FIRST_INGREDIENTS.length : i;
+}
+function byIngredient(a, b) { return ingredientRank(a) - ingredientRank(b) || a.localeCompare(b, "de"); }
 
 async function load() {
   if (!eventId) { app.textContent = "Link unvollständig."; return; }
@@ -142,6 +151,8 @@ async function load() {
   if (!r.ok) { app.textContent = "Speisekarte nicht gefunden."; return; }
   event = JSON.parse((await r.json()).fields.data.stringValue);
   document.title = event.title || "Pizza";
+  // Zutaten: Tomatensauce, Reibekäse, Mozzarella zuerst, der Rest alphabetisch
+  event.pizzas.forEach(p => p.toppings.sort((a, b) => byIngredient(a.name, b.name)));
   // Alle Zutaten der Karte (einmal pro Name+Einheit) für die eigene Pizza
   const seen = new Set();
   pool = [];
@@ -149,6 +160,7 @@ async function load() {
     const k = t.name.toLowerCase() + "|" + t.unit;
     if (!seen.has(k)) { seen.add(k); pool.push(t); }
   }));
+  pool.sort((a, b) => byIngredient(a.name, b.name));
   // Zusatzzutaten aus der gespeicherten Liste der App (Einstellung „Zusatzmengen pro Pizza“); Mengen rechnet die App
   extrasFromList = !!(event.extraAmounts && event.extraAmounts.length);
   // Was schon auf der Pizza ist, wird nicht als Extra angeboten („Mozzarella“ passt zu „Mozzarella (fior di latte)“)
@@ -158,7 +170,7 @@ async function load() {
       const names = new Set();
       p.extraOptions = [...event.extraAmounts.map(t => t.name), ...(event.extras || [])]
         .filter(n => { const k = (n || "").toLowerCase(); return k && !onPizza(p, k) && !names.has(k) && names.add(k); })
-        .sort((a, b) => a.localeCompare(b, "de"));
+        .sort(byIngredient);
     });
   } else
   // Ältere App ohne Mengenliste: alles aus der Karte, was nicht schon drauf ist
@@ -168,6 +180,7 @@ async function load() {
     p.extraOptions = pool.filter(t => !own.has(t.name.toLowerCase()) && !names.has(t.name.toLowerCase()) && names.add(t.name.toLowerCase())).map(t => t.name);
     // Immer angebotene Extras (z. B. Parmesan), auch wenn sie auf keiner Pizza der Karte sind
     (event.extras || []).forEach(n => { const k = n.toLowerCase(); if (!own.has(k) && !names.has(k)) { names.add(k); p.extraOptions.push(n); } });
+    p.extraOptions.sort(byIngredient);
   });
   await loadDevice();
   showNames();
@@ -261,14 +274,13 @@ async function pick(name) {
   extras = event.pizzas.map(() => "");
   extraSel = event.pizzas.map(() => new Set());
   customCount = 0; customToppings = new Set(); customExtra = ""; note = ""; hadOrder = false;
-  setDiet(rememberedDiet(guest));
   app.innerHTML = header() + "<p style='margin:16px'>Lade deine Bestellung …</p>";
   try {
     const r = await api(`${base}/events/${encodeURIComponent(eventId)}/orders/${slug(guest)}?key=${API_KEY}`);
     if (r.status === 403) { showNames(guest); return; }   // gehört einem anderen Gerät
     if (r.ok) {
       const o = JSON.parse((await r.json()).fields.data.stringValue);
-      hadOrder = true; note = o.note || ""; if (o.diet) setDiet(o.diet);
+      hadOrder = true; note = o.note || "";
       (o.lines || []).forEach(l => {
         if (l.custom || l.name === "Eigene Pizza") {
           customCount = l.count; customExtra = (l.extra || []).join(", ");
@@ -287,17 +299,6 @@ async function pick(name) {
   render();
 }
 
-// Allergien und Vorlieben: feste Auswahl zum Ankreuzen plus freies Feld. Wird pro Name auf diesem Handy gemerkt,
-// damit der Gast sie beim nächsten Anlass nicht neu eintragen muss.
-const DIET_OPTIONS = ["Vegetarisch", "Vegan", "Laktosefrei", "Glutenfrei", "Nussallergie", "Scharf vermeiden"];
-function setDiet(list) {
-  diet = new Set((list || []).filter(x => DIET_OPTIONS.includes(x)));
-  dietOther = (list || []).filter(x => !DIET_OPTIONS.includes(x)).join(", ");
-}
-const dietList = () => [...DIET_OPTIONS.filter(x => diet.has(x)), ...splitExtra(dietOther)];
-const dietKey = name => "mgpizza_diet_" + slug(name);
-function rememberedDiet(name) { try { return JSON.parse(localStorage.getItem(dietKey(name)) || "[]"); } catch (e) { return []; } }
-function rememberDiet(name, list) { try { localStorage.setItem(dietKey(name), JSON.stringify(list)); } catch (e) {} }
 
 function summary() {
   const parts = event.pizzas.map((p, i) => counts[i] > 0 ? `<div class="sline"><span><b>${counts[i]}×</b> ${esc(p.name)}</span><button class="del" data-del="${i}" title="Entfernen">✕ entfernen</button></div>` : "").filter(Boolean);
@@ -351,19 +352,16 @@ function render() {
       <div class="row"><div><div class="name">${esc(p.name)}</div><div class="info">${esc(p.info || "")}</div></div>
         <div class="count"><button data-d="-1" data-i="${i}">−</button><b id="c${i}">${counts[i]}</b><button data-d="1" data-i="${i}">+</button></div></div>
       <div class="info" style="margin-top:6px">${esc(p.toppings.map(t => t.name).join(", "))}</div>
-      <div class="toppings" id="t${i}" ${counts[i] ? "" : "hidden"}>Abwählen, was du nicht möchtest:${p.toppings.map(t => `<label><input type="checkbox" style="width:auto" ${without[i].has(t.name) ? "" : "checked"} data-i="${i}" data-t="${esc(t.name)}"> ${esc(t.name)}</label>`).join("")}
+      <div class="toppings" id="t${i}" ${counts[i] ? "" : "hidden"}>Abwählen, was du nicht möchtest:<div class="extras">${p.toppings.map(t => `<label><input type="checkbox" style="width:auto" ${without[i].has(t.name) ? "" : "checked"} data-i="${i}" data-t="${esc(t.name)}"> ${esc(t.name)}</label>`).join("")}</div>
         ${p.extraOptions.length ? `<div style="margin-top:8px">Extra dazu:</div><div class="extras">${p.extraOptions.map(n => `<label><input type="checkbox" style="width:auto" ${extraSel[i].has(n) ? "checked" : ""} data-ei="${i}" data-e="${esc(n)}"> ${esc(n)}</label>`).join("")}</div>` : ""}
         ${extrasFromList ? "" : `<input placeholder="Andere Zusatzzutat (optional, mehrere mit Komma)" data-x="${i}" value="${esc(extras[i])}" style="margin-top:8px">`}</div>
     </div>`).join("")}
     <div class="pizza">
       <div class="row"><div><div class="name">Eigene Pizza</div><div class="info">Zutaten selbst auswählen</div></div>
         <div class="count"><button data-d="-1" data-i="custom">−</button><b id="cc">${customCount}</b><button data-d="1" data-i="custom">+</button></div></div>
-      <div class="toppings" id="tc" ${customCount ? "" : "hidden"}>${pool.map((t, k) => `<label><input type="checkbox" style="width:auto" ${customToppings.has(k) ? "checked" : ""} data-k="${k}"> ${esc(t.name)}</label>`).join("")}
+      <div class="toppings" id="tc" ${customCount ? "" : "hidden"}><div class="extras">${pool.map((t, k) => `<label><input type="checkbox" style="width:auto" ${customToppings.has(k) ? "checked" : ""} data-k="${k}"> ${esc(t.name)}</label>`).join("")}</div>
         <input placeholder="Eigene Zutat dazu (mehrere mit Komma)" id="cx" value="${esc(customExtra)}" style="margin-top:8px"></div>
     </div>
-    <div class="pizza"><div class="name">Allergien &amp; Vorlieben</div><div class="info">Damit beim Belegen nichts schiefgeht (optional)</div>
-      <div class="extras" style="margin-top:6px">${DIET_OPTIONS.map(n => `<label><input type="checkbox" style="width:auto" ${diet.has(n) ? "checked" : ""} data-diet="${esc(n)}"> ${esc(n)}</label>`).join("")}</div>
-      <input id="dietOther" placeholder="Andere Allergie oder Unverträglichkeit" value="${esc(dietOther)}" style="margin-top:8px"></div>
     <textarea id="note" rows="2" placeholder="Anmerkung (optional)">${esc(note)}</textarea>
     <button class="send" id="send">Bestellung abschicken</button><div id="msg"></div>
     ${hadOrder ? `<button class='delorder' id='delorder'>Gesamte Bestellung von ${esc(guest)} löschen</button>` : ""}`;
@@ -392,8 +390,6 @@ function render() {
   });
   app.querySelectorAll("[data-x]").forEach(c => c.oninput = () => { extras[+c.dataset.x] = c.value; });
   document.getElementById("cx").oninput = e => { customExtra = e.target.value; };
-  app.querySelectorAll("[data-diet]").forEach(c => c.onchange = () => { c.checked ? diet.add(c.dataset.diet) : diet.delete(c.dataset.diet); });
-  document.getElementById("dietOther").oninput = e => { dietOther = e.target.value; };
   document.getElementById("note").oninput = e => { note = e.target.value; };
   document.getElementById("send").onclick = send;
   refreshSummary();
@@ -411,7 +407,7 @@ async function send() {
     lines.push({name: "Eigene Pizza", count: customCount, without: [], custom: chosen, extra: cx});
   }
   if (!lines.length) { msg.textContent = "Bitte mindestens eine Pizza wählen."; return; }
-  const order = {guest, lines, note: note.trim(), diet: dietList()};
+  const order = {guest, lines, note: note.trim()};
   if (!await bindDevice(guest)) { msg.textContent = `Dieses Handy ist schon für ${myName() || "einen anderen Gast"} eingetragen. Pro Handy kann nur ein Gast bestellen.`; return; }
   // Bestellung gehört diesem Gerät (neu oder frei/alt: wird jetzt übernommen)
   const r = await api(`${base}/events/${encodeURIComponent(eventId)}/orders/${slug(guest)}?key=${API_KEY}`, {
@@ -421,7 +417,7 @@ async function send() {
   msg.textContent = r.ok ? "Danke! Bestellung gespeichert ✔ (du kannst sie jederzeit erneut abschicken)"
     : r.status === 403 ? "Diese Bestellung gehört einem anderen Gerät – der Gastgeber kann sie freigeben."
     : "Fehler beim Senden – bitte nochmal versuchen.";
-  if (r.ok) { rememberDiet(guest, order.diet); ping("save"); setTimeout(showNames, 1500); }
+  if (r.ok) { ping("save"); setTimeout(showNames, 1500); }
 }
 load().catch(() => app.textContent = "Fehler beim Laden.");
 </script>
