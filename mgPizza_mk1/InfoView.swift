@@ -205,6 +205,9 @@ enum Changelog {
     }
 
     static let entries: [Entry] = [
+        Entry(version: "1.15", builds: "97", date: "06.12.26", title: "Eine Pizza pro Gast", changes: [
+            "Gästeseite: keine Mengenauswahl mehr – jeder Gast wählt genau eine Pizza („Auswählen“, nochmal tippen wählt ab); weitere Personen bekommen einen eigenen Namen",
+        ]),
         Entry(version: "1.14", builds: "96", date: "03.12.26", title: "Anlässe aufräumen", changes: [
             "Anlass erledigt: seine Einkaufsliste (Belag, Sauce, geplanter Teig) wird abgeschlossen und geleert – auch wenn der Anlass um Mitternacht von selbst endet",
             "Archiv für Anlässe: vergangene Anlässe wandern 7 Tage nach ihrem Datum von selbst ins Archiv; nach links wischen › „Archivieren“ geht sofort. Im Archiv öffnen, zurückholen oder löschen",

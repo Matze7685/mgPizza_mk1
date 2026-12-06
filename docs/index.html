@@ -21,9 +21,9 @@
   .pizza{background:#fff;border:1px solid #e0d2b4;border-left:6px solid var(--green);border-radius:6px;padding:12px 14px;margin-top:12px;margin-bottom:0;box-shadow:2px 3px 0 #e8dcc2}
   .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
   .name{font-weight:bold;font-size:1.25em;color:var(--red)} .info{color:#7a6a55;font-size:.92em;font-style:italic}
-  .count{display:flex;align-items:center;gap:10px}
-  .count button{width:38px;padding:4px;font-size:1.3em;background:var(--cream);border-color:var(--green);color:var(--green)}
-  .count b{min-width:1.2em;text-align:center;font-size:1.2em}
+  button.choose{width:auto;flex:none;padding:8px 12px;font-size:.95em;background:var(--cream);border:1px solid var(--green);color:var(--green);cursor:pointer;white-space:nowrap}
+  button.choose.on{background:var(--green);color:#fff;font-weight:bold}
+  .pizza.on{border-color:var(--green);box-shadow:2px 3px 0 var(--green)}
   .toppings{margin-top:8px;font-size:.95em}.toppings label{display:block;padding:3px 0}
   .extras{display:grid;grid-template-columns:1fr 1fr;column-gap:12px}.extras label{padding:4px 0}
   button.send{background:var(--green);color:#fff;border:0;margin-top:18px;font-weight:bold;font-size:1.1em;padding:14px}
@@ -216,7 +216,7 @@ function lineHTML(l) {
   if (l.custom && l.custom.length) parts.push(`<em>Mit:</em> ${esc(l.custom.map(t => t.name).join(", "))}`);
   if (l.extra && l.extra.length) parts.push(`<em>Extra:</em> ${esc(l.extra.join(", "))}`);
   if (l.without && l.without.length) parts.push(`<em class="minus">Ohne:</em> ${esc(l.without.join(", "))}`);
-  return `${l.count}× ${esc(l.name)}` + (parts.length ? `<small>${parts.join(" · ")}</small>` : "");
+  return `${l.count > 1 ? l.count + "× " : ""}${esc(l.name)}` + (parts.length ? `<small>${parts.join(" · ")}</small>` : "");
 }
 const orderHTML = o => o.lines.map(lineHTML).map(x => `<span>${x}</span>`).join("");
 
@@ -281,13 +281,14 @@ async function pick(name) {
     if (r.ok) {
       const o = JSON.parse((await r.json()).fields.data.stringValue);
       hadOrder = true; note = o.note || "";
-      (o.lines || []).forEach(l => {
+      // Pro Gast genau eine Pizza: von älteren Bestellungen mit mehreren Pizzen bleibt die erste
+      (o.lines || []).slice(0, 1).forEach(l => {
         if (l.custom || l.name === "Eigene Pizza") {
-          customCount = l.count; customExtra = (l.extra || []).join(", ");
+          customCount = 1; customExtra = (l.extra || []).join(", ");
           (l.custom || []).forEach(t => { const k = pool.findIndex(x => x.name === t.name && x.unit === t.unit); if (k >= 0) customToppings.add(k); });
         } else {
           const i = event.pizzas.findIndex(p => p.name === l.name);
-          if (i >= 0) { counts[i] = l.count; without[i] = new Set(l.without || []); 
+          if (i >= 0) { counts[i] = 1; without[i] = new Set(l.without || []); 
             // Zusätze aus der Auswahlliste als Häkchen, alles andere ins freie Feld
             const free = [];
             (l.extra || []).forEach(x => { const o = event.pizzas[i].extraOptions.find(n => n.toLowerCase() === x.toLowerCase()); o ? extraSel[i].add(o) : free.push(x); });
@@ -300,22 +301,37 @@ async function pick(name) {
 }
 
 
+// Pro Gast genau eine Pizza (weitere Gäste trägt der Gastgeber als eigene Namen ein)
+const chosenKey = () => customCount > 0 ? "custom" : counts.findIndex(c => c > 0);
 function summary() {
-  const parts = event.pizzas.map((p, i) => counts[i] > 0 ? `<div class="sline"><span><b>${counts[i]}×</b> ${esc(p.name)}</span><button class="del" data-del="${i}" title="Entfernen">✕ entfernen</button></div>` : "").filter(Boolean);
-  if (customCount > 0) parts.push(`<div class="sline"><span><b>${customCount}×</b> Eigene Pizza</span><button class="del" data-del="custom" title="Entfernen">✕ entfernen</button></div>`);
-  return parts.length ? `<div class="sum">Deine Auswahl:${parts.join("")}</div>`
-                      : `<div class="sum empty">Noch keine Pizza ausgewählt.</div>`;
+  const k = chosenKey();
+  if (k === -1) return `<div class="sum empty">Noch keine Pizza ausgewählt.</div>`;
+  const name = k === "custom" ? "Eigene Pizza" : event.pizzas[k].name;
+  return `<div class="sum"><div class="sline"><span>Deine Pizza: <b>${esc(name)}</b></span><button class="del" data-del="${k}" title="Entfernen">✕ entfernen</button></div></div>`;
+}
+// Eine Pizza wählen: alle anderen werden abgewählt
+function choose(k) {
+  counts = counts.map((c, i) => i === k ? 1 : 0);
+  customCount = k === "custom" ? 1 : 0;
+  event.pizzas.forEach((p, i) => markChosen(i, counts[i] > 0));
+  markChosen("custom", customCount > 0);
+  refreshSummary();
+}
+function markChosen(k, on) {
+  const card = document.getElementById("p" + k), b = card.querySelector(".choose");
+  card.classList.toggle("on", on); b.classList.toggle("on", on);
+  b.textContent = on ? "✔ Ausgewählt" : "Auswählen";
+  document.getElementById(k === "custom" ? "tc" : "t" + k).hidden = !on;
 }
 const refreshSummary = () => {
   document.getElementById("sum").innerHTML = summary();
   document.querySelectorAll("[data-del]").forEach(b => b.onclick = () => removeLine(b.dataset.del));
 };
 
-// Eine Pizza aus der Auswahl entfernen (Anzahl 0, abgewählte Zutaten und Zusätze zurücksetzen)
+// Die gewählte Pizza wieder abwählen ( abgewählte Zutaten und Zusätze zurücksetzen)
 async function removeLine(i) {
   const name = i === "custom" ? "Eigene Pizza" : event.pizzas[+i].name;
-  const n = i === "custom" ? customCount : counts[+i];
-  if (!await ask(`${n}× ${name} aus der Bestellung von ${guest} entfernen?`, "Die Pizza wird aus der Auswahl genommen, samt abgewählter Zutaten und Extras.", "Entfernen")) return;
+  if (!await ask(`${name} aus der Bestellung von ${guest} entfernen?`, "Die Pizza wird aus der Auswahl genommen, samt abgewählter Zutaten und Extras.", "Entfernen")) return;
   if (i === "custom") { customCount = 0; customToppings = new Set(); customExtra = ""; }
   else { counts[+i] = 0; without[+i] = new Set(); extras[+i] = ""; extraSel[+i] = new Set(); }
   render();
@@ -348,17 +364,17 @@ function render() {
     <div class="hello"><div>Hallo <b>${esc(guest)}</b>!</div><a id="change">Name ändern</a></div>
     ${hadOrder ? "<div class='sum'>Du hast schon bestellt – deine Auswahl ist unten eingetragen. Du kannst sie ändern und erneut abschicken.</div>" : ""}
     <div id="sum">${summary()}</div>
-    ${event.pizzas.map((p, i) => `<div class="pizza">
+    ${event.pizzas.map((p, i) => `<div class="pizza${counts[i] ? " on" : ""}" id="p${i}">
       <div class="row"><div><div class="name">${esc(p.name)}</div><div class="info">${esc(p.info || "")}</div></div>
-        <div class="count"><button data-d="-1" data-i="${i}">−</button><b id="c${i}">${counts[i]}</b><button data-d="1" data-i="${i}">+</button></div></div>
+        <button class="choose${counts[i] ? " on" : ""}" data-c="${i}">${counts[i] ? "✔ Ausgewählt" : "Auswählen"}</button></div>
       <div class="info" style="margin-top:6px">${esc(p.toppings.map(t => t.name).join(", "))}</div>
       <div class="toppings" id="t${i}" ${counts[i] ? "" : "hidden"}>Abwählen, was du nicht möchtest:<div class="extras">${p.toppings.map(t => `<label><input type="checkbox" style="width:auto" ${without[i].has(t.name) ? "" : "checked"} data-i="${i}" data-t="${esc(t.name)}"> ${esc(t.name)}</label>`).join("")}</div>
         ${p.extraOptions.length ? `<div style="margin-top:8px">Extra dazu:</div><div class="extras">${p.extraOptions.map(n => `<label><input type="checkbox" style="width:auto" ${extraSel[i].has(n) ? "checked" : ""} data-ei="${i}" data-e="${esc(n)}"> ${esc(n)}</label>`).join("")}</div>` : ""}
         ${extrasFromList ? "" : `<input placeholder="Andere Zusatzzutat (optional, mehrere mit Komma)" data-x="${i}" value="${esc(extras[i])}" style="margin-top:8px">`}</div>
     </div>`).join("")}
-    <div class="pizza">
+    <div class="pizza${customCount ? " on" : ""}" id="pcustom">
       <div class="row"><div><div class="name">Eigene Pizza</div><div class="info">Zutaten selbst auswählen</div></div>
-        <div class="count"><button data-d="-1" data-i="custom">−</button><b id="cc">${customCount}</b><button data-d="1" data-i="custom">+</button></div></div>
+        <button class="choose${customCount ? " on" : ""}" data-c="custom">${customCount ? "✔ Ausgewählt" : "Auswählen"}</button></div>
       <div class="toppings" id="tc" ${customCount ? "" : "hidden"}><div class="extras">${pool.map((t, k) => `<label><input type="checkbox" style="width:auto" ${customToppings.has(k) ? "checked" : ""} data-k="${k}"> ${esc(t.name)}</label>`).join("")}</div>
         <input placeholder="Eigene Zutat dazu (mehrere mit Komma)" id="cx" value="${esc(customExtra)}" style="margin-top:8px"></div>
     </div>
@@ -366,18 +382,10 @@ function render() {
     <button class="send" id="send">Bestellung abschicken</button><div id="msg"></div>
     ${hadOrder ? `<button class='delorder' id='delorder'>Gesamte Bestellung von ${esc(guest)} löschen</button>` : ""}`;
   document.getElementById("change").onclick = () => showNames();
-  app.querySelectorAll(".count button").forEach(b => b.onclick = () => {
-    const d = +b.dataset.d;
-    if (b.dataset.i === "custom") {
-      customCount = Math.max(0, customCount + d);
-      document.getElementById("cc").textContent = customCount;
-      document.getElementById("tc").hidden = customCount === 0;
-    } else {
-      const i = +b.dataset.i; counts[i] = Math.max(0, counts[i] + d);
-      document.getElementById("c" + i).textContent = counts[i];
-      document.getElementById("t" + i).hidden = counts[i] === 0;
-    }
-    refreshSummary();
+  // Nochmal tippen auf die gewählte Pizza wählt sie wieder ab
+  app.querySelectorAll("button.choose").forEach(b => b.onclick = () => {
+    const k = b.dataset.c === "custom" ? "custom" : +b.dataset.c;
+    choose(chosenKey() === k ? -1 : k);
   });
   app.querySelectorAll("[data-t]").forEach(c => c.onchange = () => {
     const set = without[+c.dataset.i]; c.checked ? set.delete(c.dataset.t) : set.add(c.dataset.t);
@@ -399,14 +407,14 @@ function render() {
 
 async function send() {
   const msg = document.getElementById("msg");
-  const lines = event.pizzas.map((p, i) => ({name: p.name, count: counts[i], without: [...without[i]], extra: mergeExtra(i)})).filter(l => l.count > 0);
+  const lines = event.pizzas.map((p, i) => ({name: p.name, count: 1, without: [...without[i]], extra: mergeExtra(i)})).filter((l, i) => counts[i] > 0);
   if (customCount > 0) {
     const chosen = [...customToppings].sort((a, b) => a - b).map(k => pool[k]);
     const cx = splitExtra(customExtra);
     if (!chosen.length && !cx.length) { msg.textContent = "Bitte Zutaten für die eigene Pizza wählen."; return; }
-    lines.push({name: "Eigene Pizza", count: customCount, without: [], custom: chosen, extra: cx});
+    lines.push({name: "Eigene Pizza", count: 1, without: [], custom: chosen, extra: cx});
   }
-  if (!lines.length) { msg.textContent = "Bitte mindestens eine Pizza wählen."; return; }
+  if (!lines.length) { msg.textContent = "Bitte eine Pizza wählen."; return; }
   const order = {guest, lines, note: note.trim()};
   if (!await bindDevice(guest)) { msg.textContent = `Dieses Handy ist schon für ${myName() || "einen anderen Gast"} eingetragen. Pro Handy kann nur ein Gast bestellen.`; return; }
   // Bestellung gehört diesem Gerät (neu oder frei/alt: wird jetzt übernommen)
