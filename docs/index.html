@@ -15,7 +15,7 @@
   .intro{margin:16px 16px 0;padding:12px 14px;background:#fff;border-left:6px solid var(--red);border-radius:6px;white-space:pre-line}
   .closed{margin:16px 16px 0;padding:12px 14px;background:#fff;border:1px solid var(--red);border-radius:6px;color:var(--red);font-weight:bold}
   .guestbtn:disabled{cursor:default;opacity:.85}
-  main>label,main>select,main>.pizza,main>textarea,main>button,main>#msg{margin-left:16px;margin-right:16px;width:calc(100% - 32px)}
+  main>label,main>select,main>.pizza,main>textarea,main>button{margin-left:16px;margin-right:16px;width:calc(100% - 32px)}
   main>label{display:block;margin-top:20px;font-weight:bold}
   select,input,textarea,button{font:inherit;padding:10px;border-radius:6px;border:1px solid #c9b79a;background:#fff;box-sizing:border-box;width:100%}
   .pizza{background:#fff;border:1px solid #e0d2b4;border-left:6px solid var(--green);border-radius:6px;padding:12px 14px;margin-top:12px;margin-bottom:0;box-shadow:2px 3px 0 #e8dcc2}
@@ -26,8 +26,16 @@
   .pizza.on{border-color:var(--green);box-shadow:2px 3px 0 var(--green)}
   .toppings{margin-top:8px;font-size:.95em}.toppings label{display:block;padding:3px 0}
   .extras{display:grid;grid-template-columns:1fr 1fr;column-gap:12px}.extras label{padding:4px 0}
-  button.send{background:var(--green);color:#fff;border:0;margin-top:18px;font-weight:bold;font-size:1.1em;padding:14px}
-  #msg{margin-top:12px;font-weight:bold;color:var(--green)}
+  button.send{background:var(--green);color:#fff;border:0;font-weight:bold;font-size:1em;padding:12px 18px;width:auto;white-space:nowrap;cursor:pointer}
+  button.send:disabled{background:#b9b0a0;cursor:default}
+  /* Feste Leiste unten: Name, gewählte Pizza und „Bestellung abschicken“ immer sichtbar */
+  .bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:3px solid var(--green);box-shadow:0 -4px 14px rgba(0,0,0,.15);
+       padding:10px 16px calc(10px + env(safe-area-inset-bottom));z-index:5}
+  .bar .in{max-width:528px;margin:0 auto;display:flex;gap:12px;align-items:center}
+  .bar .what{flex:1;min-width:0;line-height:1.25}.bar .what small{display:block;color:#7a6a55;font-style:italic;font-size:.85em}
+  .bar .what b{color:var(--red);overflow-wrap:anywhere}.bar .what i{color:#7a6a55}
+  #msg{max-width:528px;margin:0 auto 8px;font-weight:bold;color:var(--green)}#msg:empty{display:none}
+  main.withbar{padding-bottom:120px}
   .guests{margin:16px}
   .guestbtn{display:block;width:100%;margin-top:10px;padding:16px;background:#fff;border:1px solid #e0d2b4;border-left:6px solid var(--green);border-radius:6px;
      font-size:1.2em;font-weight:bold;color:var(--red);text-align:left;box-shadow:2px 3px 0 #e8dcc2;cursor:pointer}
@@ -236,6 +244,7 @@ async function fetchOrders() {
 }
 
 async function showNames(taken) {
+  app.classList.remove("withbar");
   if (!event.guests.length) { app.innerHTML = header() + "<p style='margin:16px'>Der Gastgeber hat noch keine Gäste eingetragen.</p>"; return; }
   const draw = orders => {
     const banner = taken ? `<div class="closed">Die Bestellung von ${esc(taken)} gehört zu einem anderen Gerät und ist nicht sichtbar. Anderes Handy oder Browserdaten gelöscht? Der Gastgeber kann sie für dich freigeben.</div>` : "";
@@ -325,6 +334,10 @@ function markChosen(k, on) {
 }
 const refreshSummary = () => {
   document.getElementById("sum").innerHTML = summary();
+  const k = chosenKey();
+  document.getElementById("barwhat").innerHTML = `<small>${esc(guest)} bestellt</small>`
+    + (k === -1 ? `<i>noch keine Pizza</i>` : `<b>${esc(k === "custom" ? "Eigene Pizza" : event.pizzas[k].name)}</b>`);
+  document.getElementById("send").disabled = k === -1;
   document.querySelectorAll("[data-del]").forEach(b => b.onclick = () => removeLine(b.dataset.del));
 };
 
@@ -360,6 +373,7 @@ async function deleteOrder() {
 }
 
 function render() {
+  app.classList.add("withbar");
   app.innerHTML = header() + `
     <div class="hello"><div>Hallo <b>${esc(guest)}</b>!</div><a id="change">Name ändern</a></div>
     ${hadOrder ? "<div class='sum'>Du hast schon bestellt – deine Auswahl ist unten eingetragen. Du kannst sie ändern und erneut abschicken.</div>" : ""}
@@ -379,7 +393,7 @@ function render() {
         <input placeholder="Eigene Zutat dazu (mehrere mit Komma)" id="cx" value="${esc(customExtra)}" style="margin-top:8px"></div>
     </div>
     <textarea id="note" rows="2" placeholder="Anmerkung (optional)">${esc(note)}</textarea>
-    <button class="send" id="send">Bestellung abschicken</button><div id="msg"></div>
+    <div class="bar"><div id="msg" role="status"></div><div class="in"><div class="what" id="barwhat"></div><button class="send" id="send">Bestellung abschicken</button></div></div>
     ${hadOrder ? `<button class='delorder' id='delorder'>Gesamte Bestellung von ${esc(guest)} löschen</button>` : ""}`;
   document.getElementById("change").onclick = () => showNames();
   // Nochmal tippen auf die gewählte Pizza wählt sie wieder ab
