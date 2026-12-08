@@ -205,7 +205,8 @@ enum Changelog {
     }
 
     static let entries: [Entry] = [
-        Entry(version: "1.15", builds: "97", date: "06.12.26", title: "Eine Pizza pro Gast", changes: [
+        Entry(version: "1.15", builds: "97–98", date: "08.12.26", title: "Eine Pizza pro Gast", changes: [
+            "Zutaten nicht mehr doppelt: „Mozzarella“ und „Mozzarella (Fior di Latte)“ (und andere Schreibweisen derselben Zutat) gelten als eine Zutat – in „Neue Pizza“, „Belagmengen“ und auf der Gästeseite; gespeicherte Pizzen werden auf eine Schreibweise vereinheitlicht",
             "Gästeseite: keine Mengenauswahl mehr – jeder Gast wählt genau eine Pizza („Auswählen“, nochmal tippen wählt ab); weitere Personen bekommen einen eigenen Namen",
             "Gästeseite: „Bestellung abschicken“ sitzt in einer festen Leiste unten mit Name und gewählter Pizza; ausgegraut, solange keine Pizza gewählt ist",
         ]),

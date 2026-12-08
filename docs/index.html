@@ -151,6 +151,8 @@ function ingredientRank(name) {
   return i < 0 ? FIRST_INGREDIENTS.length : i;
 }
 function byIngredient(a, b) { return ingredientRank(a) - ingredientRank(b) || a.localeCompare(b, "de"); }
+// Gleiche Zutat in anderer Schreibweise: „Mozzarella (Fior di Latte)“ und „Mozzarella“ ergeben beide „mozzarella“
+const ingredientKey = name => (name || "").toLowerCase().replace(/\(.*?\)/g, "").replace(/\s+/g, " ").trim();
 
 async function load() {
   if (!eventId) { app.textContent = "Link unvollständig."; return; }
@@ -161,33 +163,33 @@ async function load() {
   document.title = event.title || "Pizza";
   // Zutaten: Tomatensauce, Reibekäse, Mozzarella zuerst, der Rest alphabetisch
   event.pizzas.forEach(p => p.toppings.sort((a, b) => byIngredient(a.name, b.name)));
-  // Alle Zutaten der Karte (einmal pro Name+Einheit) für die eigene Pizza
+  // Alle Zutaten der Karte für die eigene Pizza, jede nur einmal (auch bei anderer Schreibweise oder Einheit)
   const seen = new Set();
   pool = [];
   event.pizzas.forEach(p => p.toppings.forEach(t => {
-    const k = t.name.toLowerCase() + "|" + t.unit;
-    if (!seen.has(k)) { seen.add(k); pool.push(t); }
+    const k = ingredientKey(t.name);
+    if (k && !seen.has(k)) { seen.add(k); pool.push(t); }
   }));
   pool.sort((a, b) => byIngredient(a.name, b.name));
   // Zusatzzutaten aus der gespeicherten Liste der App (Einstellung „Zusatzmengen pro Pizza“); Mengen rechnet die App
   extrasFromList = !!(event.extraAmounts && event.extraAmounts.length);
   // Was schon auf der Pizza ist, wird nicht als Extra angeboten („Mozzarella“ passt zu „Mozzarella (fior di latte)“)
-  const onPizza = (p, n) => p.toppings.some(t => { const a = t.name.toLowerCase(); return a === n || a.startsWith(n + " ") || a.startsWith(n + "("); });
+  const onPizza = (p, n) => p.toppings.some(t => { const a = t.name.toLowerCase(); return a === n || a.startsWith(n + " ") || a.startsWith(n + "(") || ingredientKey(a) === ingredientKey(n); });
   if (extrasFromList) {
     event.pizzas.forEach(p => {
       const names = new Set();
       p.extraOptions = [...event.extraAmounts.map(t => t.name), ...(event.extras || [])]
-        .filter(n => { const k = (n || "").toLowerCase(); return k && !onPizza(p, k) && !names.has(k) && names.add(k); })
+        .filter(n => { const k = ingredientKey(n); return k && !onPizza(p, (n || "").toLowerCase()) && !names.has(k) && names.add(k); })
         .sort(byIngredient);
     });
   } else
   // Ältere App ohne Mengenliste: alles aus der Karte, was nicht schon drauf ist
   event.pizzas.forEach(p => {
-    const own = new Set(p.toppings.map(t => t.name.toLowerCase()));
+    const own = new Set(p.toppings.map(t => ingredientKey(t.name)));
     const names = new Set();
-    p.extraOptions = pool.filter(t => !own.has(t.name.toLowerCase()) && !names.has(t.name.toLowerCase()) && names.add(t.name.toLowerCase())).map(t => t.name);
+    p.extraOptions = pool.filter(t => { const k = ingredientKey(t.name); return !own.has(k) && !names.has(k) && names.add(k); }).map(t => t.name);
     // Immer angebotene Extras (z. B. Parmesan), auch wenn sie auf keiner Pizza der Karte sind
-    (event.extras || []).forEach(n => { const k = n.toLowerCase(); if (!own.has(k) && !names.has(k)) { names.add(k); p.extraOptions.push(n); } });
+    (event.extras || []).forEach(n => { const k = ingredientKey(n); if (!own.has(k) && !names.has(k)) { names.add(k); p.extraOptions.push(n); } });
     p.extraOptions.sort(byIngredient);
   });
   await loadDevice();
@@ -294,7 +296,7 @@ async function pick(name) {
       (o.lines || []).slice(0, 1).forEach(l => {
         if (l.custom || l.name === "Eigene Pizza") {
           customCount = 1; customExtra = (l.extra || []).join(", ");
-          (l.custom || []).forEach(t => { const k = pool.findIndex(x => x.name === t.name && x.unit === t.unit); if (k >= 0) customToppings.add(k); });
+          (l.custom || []).forEach(t => { const k = pool.findIndex(x => ingredientKey(x.name) === ingredientKey(t.name)); if (k >= 0) customToppings.add(k); });
         } else {
           const i = event.pizzas.findIndex(p => p.name === l.name);
           if (i >= 0) { counts[i] = 1; without[i] = new Set(l.without || []); 
