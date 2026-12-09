@@ -205,6 +205,12 @@ enum Changelog {
     }
 
     static let entries: [Entry] = [
+        Entry(version: "1.16", builds: "99", date: "09.12.26", title: "Speisekarte auf Englisch", changes: [
+            "Gästeseite auf Englisch: oben „Deutsch | English“ zum Umschalten; Handys mit englischer Sprache sehen sie gleich auf Englisch. Bestellungen kommen trotzdem auf Deutsch an",
+            "Einstellungen › Pizzen & Mengen › „Speisekarte auf Englisch“: alle Pizzen, Beschreibungen und Zutaten mit englischem Vorschlag, eigene Übersetzung eintragbar",
+            "Übersetzung: eingebaute Zutatenliste, sonst Apples Übersetzung auf dem iPhone (wenn Deutsch und Englisch geladen sind); Pizzanamen bleiben, wenn nichts eingetragen ist",
+            "„Speisekarte ohne Gästeseite senden“: auch als englischer Text und englisches PDF",
+        ]),
         Entry(version: "1.15", builds: "97", date: "06.12.26", title: "Eine Pizza pro Gast", changes: [
             "Gästeseite: keine Mengenauswahl mehr – jeder Gast wählt genau eine Pizza („Auswählen“, nochmal tippen wählt ab); weitere Personen bekommen einen eigenen Namen",
             "Gästeseite: „Bestellung abschicken“ sitzt in einer festen Leiste unten mit Name und gewählter Pizza; ausgegraut, solange keine Pizza gewählt ist",

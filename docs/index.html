@@ -67,10 +67,15 @@
   .ask .btns{display:flex;gap:10px;padding:0;box-shadow:none;border:0;background:none}
   .ask button{flex:1;cursor:pointer}
   .ask .yes{background:var(--red);color:#fff;border:0;font-weight:bold}
+  /* Sprachumschalter oben rechts im roten Kopf */
+  .lang{background:var(--red);text-align:right;padding:10px 14px 0;margin:0}
+  .lang button{width:auto;padding:3px 10px;font-size:.85em;background:transparent;color:#ffe9d6;border:1px solid #ffe9d6;border-radius:14px;cursor:pointer;margin-left:6px}
+  .lang button.on{background:#ffe9d6;color:var(--red);font-weight:bold}
+  .lang+h1{padding-top:12px}
 </style>
 </head>
 <body>
-<main id="app">Lade …</main>
+<main id="app">…</main>
 <script>
 // === Einrichtung: Werte aus der Firebase-Konsole (siehe docs/README.md) ===
 const PROJECT = "mgpizza-app";
@@ -81,6 +86,28 @@ const base = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/
 const eventId = new URLSearchParams(location.search).get("e");
 const app = document.getElementById("app");
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+// Sprache: ?lang=en im Link, sonst die zuletzt gewählte, sonst die Sprache des Handys (Deutsch nur bei deutschem Handy)
+const LANGS = ["de", "en"];
+const pickLang = () => {
+  const p = (new URLSearchParams(location.search).get("lang") || "").toLowerCase();
+  if (LANGS.includes(p)) return p;
+  try { const s = localStorage.getItem("pizzaLang"); if (LANGS.includes(s)) return s; } catch (e) {}
+  return (navigator.languages || [navigator.language || "de"]).some(l => /^de/i.test(l)) ? "de" : "en";
+};
+let lang = pickLang();
+document.documentElement.lang = lang;
+// L(deutsch, englisch): fester Text der Seite
+const L = (de, en) => lang === "en" ? en : de;
+// T(text): Text der Karte (Pizza, Beschreibung, Zutat) – Englisch kommt aus der App (event.en), gespeichert wird immer Deutsch
+const T = s => (lang === "en" && event && event.en && event.en[s]) || s;
+const ownPizza = () => L("Eigene Pizza", T("Eigene Pizza") === "Eigene Pizza" ? "Your own pizza" : T("Eigene Pizza"));
+let redraw = () => {};   // zeichnet die aktuelle Ansicht nach dem Umschalten der Sprache neu
+function setLang(l) {
+  lang = l; document.documentElement.lang = l;
+  try { localStorage.setItem("pizzaLang", l); } catch (e) {}
+  redraw();
+}
+app.textContent = L("Lade …", "Loading …");
 const slug = n => n.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "gast";
 // true: Zusatzzutaten nur ankreuzen (Liste mit Mengen kommt aus der App), kein freies Eintippen
 let extrasFromList = false;
@@ -134,7 +161,9 @@ const myName = () => event.guests.find(g => slug(g) === myGuest) || myGuest;
 // Falsch gewählt: eigene Bestellung (falls vorhanden) löschen und das Gerät wieder freigeben
 async function unbind() {
   const n = myName();
-  if (!await ask(`Abmelden – du bist nicht ${n}?`, `Deine Auswahl „${n}“ wird aufgehoben und eine schon abgeschickte Bestellung von ${n} gelöscht. Danach kannst du deinen richtigen Namen wählen.`, "Abmelden")) return;
+  if (!await ask(L(`Abmelden – du bist nicht ${n}?`, `Sign out – you're not ${n}?`),
+    L(`Deine Auswahl „${n}“ wird aufgehoben und eine schon abgeschickte Bestellung von ${n} gelöscht. Danach kannst du deinen richtigen Namen wählen.`,
+      `Your choice “${n}” is undone and any order already sent for ${n} is deleted. Then you can pick your real name.`), L("Abmelden", "Sign out"))) return;
   const o = await api(`${base}/events/${encodeURIComponent(eventId)}/orders/${myGuest}?key=${API_KEY}`, {method: "DELETE"});
   if (o.ok) { const g = guest; guest = n; ping("delete"); guest = g; }
   const r = await api(deviceURL(), {method: "DELETE"});
@@ -153,12 +182,12 @@ function ingredientRank(name) {
 function byIngredient(a, b) { return ingredientRank(a) - ingredientRank(b) || a.localeCompare(b, "de"); }
 
 async function load() {
-  if (!eventId) { app.textContent = "Link unvollständig."; return; }
-  try { await login(); } catch (e) { app.textContent = "Anmeldung nicht möglich. Der Gastgeber muss in Firebase die anonyme Anmeldung aktivieren (siehe docs/README.md)."; return; }
+  if (!eventId) { app.textContent = L("Link unvollständig.", "Incomplete link."); return; }
+  try { await login(); } catch (e) { app.textContent = L("Anmeldung nicht möglich. Der Gastgeber muss in Firebase die anonyme Anmeldung aktivieren (siehe docs/README.md).", "Sign-in not possible. The host needs to enable anonymous sign-in in Firebase (see docs/README.md)."); return; }
   const r = await fetch(`${base}/events/${encodeURIComponent(eventId)}?key=${API_KEY}`);
-  if (!r.ok) { app.textContent = "Speisekarte nicht gefunden."; return; }
+  if (!r.ok) { app.textContent = L("Speisekarte nicht gefunden.", "Menu not found."); return; }
   event = JSON.parse((await r.json()).fields.data.stringValue);
-  document.title = event.title || "Pizza";
+  document.title = T(event.title || "Pizza");
   // Zutaten: Tomatensauce, Reibekäse, Mozzarella zuerst, der Rest alphabetisch
   event.pizzas.forEach(p => p.toppings.sort((a, b) => byIngredient(a.name, b.name)));
   // Alle Zutaten der Karte (einmal pro Name+Einheit) für die eigene Pizza
@@ -195,10 +224,17 @@ async function load() {
 }
 
 function header() {
-  const date = new Date(event.date).toLocaleString("de-AT", {weekday:"long", day:"numeric", month:"long", hour:"2-digit", minute:"2-digit"});
-  return `<h1>🍕 ${esc(event.title || "Pizza")}</h1><div class="date">${esc(date)}</div>`
-    + (event.intro ? `<div class="intro">${esc(event.intro)}</div>` : "")
-    + (event.closed ? `<div class="closed">Die Bestellung für diesen Abend ist geschlossen.</div>` : "");
+  const date = new Date(event.date).toLocaleString(L("de-AT", "en-GB"), {weekday:"long", day:"numeric", month:"long", hour:"2-digit", minute:"2-digit"});
+  document.title = T(event.title || "Pizza");
+  const switcher = `<div class="lang">${[["de", "Deutsch"], ["en", "English"]].map(([l, n]) =>
+    `<button data-lang="${l}" class="${lang === l ? "on" : ""}" aria-pressed="${lang === l}">${n}</button>`).join("")}</div>`;
+  return switcher + `<h1>🍕 ${esc(T(event.title || "Pizza"))}</h1><div class="date">${esc(date)}</div>`
+    + (event.intro ? `<div class="intro">${esc(T(event.intro))}</div>` : "")
+    + (event.closed ? `<div class="closed">${L("Die Bestellung für diesen Abend ist geschlossen.", "Ordering for this evening is closed.")}</div>` : "");
+}
+// Nach jedem Zeichnen: Knöpfe des Sprachumschalters verbinden
+function bindLang() {
+  app.querySelectorAll("[data-lang]").forEach(b => b.onclick = () => { if (b.dataset.lang !== lang) setLang(b.dataset.lang); });
 }
 
 // Sicherheitsfrage als eigener Dialog auf der Seite (das native confirm() wird in manchen App-Browsern unterdrückt)
@@ -207,7 +243,7 @@ function ask(question, detail, yesText) {
     const box = document.createElement("div");
     box.className = "ask";
     box.innerHTML = `<div role="dialog" aria-modal="true"><p>${esc(question)}</p>${detail ? `<small>${esc(detail)}</small>` : ""}
-      <div class="btns"><button class="no">Abbrechen</button><button class="yes">${esc(yesText)}</button></div></div>`;
+      <div class="btns"><button class="no">${L("Abbrechen", "Cancel")}</button><button class="yes">${esc(yesText)}</button></div></div>`;
     const done = v => { box.remove(); resolve(v); };
     box.querySelector(".no").onclick = () => done(false);
     box.querySelector(".yes").onclick = () => done(true);
@@ -221,10 +257,11 @@ function ask(question, detail, yesText) {
 // Pro Pizza: Extras und abgewählte Zutaten („Ohne“) getrennt, bei der eigenen Pizza die gewählten Zutaten
 function lineHTML(l) {
   const parts = [];
-  if (l.custom && l.custom.length) parts.push(`<em>Mit:</em> ${esc(l.custom.map(t => t.name).join(", "))}`);
-  if (l.extra && l.extra.length) parts.push(`<em>Extra:</em> ${esc(l.extra.join(", "))}`);
-  if (l.without && l.without.length) parts.push(`<em class="minus">Ohne:</em> ${esc(l.without.join(", "))}`);
-  return `${l.count > 1 ? l.count + "× " : ""}${esc(l.name)}` + (parts.length ? `<small>${parts.join(" · ")}</small>` : "");
+  if (l.custom && l.custom.length) parts.push(`<em>${L("Mit", "With")}:</em> ${esc(l.custom.map(t => T(t.name)).join(", "))}`);
+  if (l.extra && l.extra.length) parts.push(`<em>Extra:</em> ${esc(l.extra.map(T).join(", "))}`);
+  if (l.without && l.without.length) parts.push(`<em class="minus">${L("Ohne", "Without")}:</em> ${esc(l.without.map(T).join(", "))}`);
+  const name = l.custom || l.name === "Eigene Pizza" ? ownPizza() : T(l.name);
+  return `${l.count > 1 ? l.count + "× " : ""}${esc(name)}` + (parts.length ? `<small>${parts.join(" · ")}</small>` : "");
 }
 const orderHTML = o => o.lines.map(lineHTML).map(x => `<span>${x}</span>`).join("");
 
@@ -245,27 +282,35 @@ async function fetchOrders() {
 
 async function showNames(taken) {
   app.classList.remove("withbar");
-  if (!event.guests.length) { app.innerHTML = header() + "<p style='margin:16px'>Der Gastgeber hat noch keine Gäste eingetragen.</p>"; return; }
+  let shown = null;
+  redraw = () => draw(shown);
+  if (!event.guests.length) {
+    redraw = () => { app.innerHTML = header() + `<p style='margin:16px'>${L("Der Gastgeber hat noch keine Gäste eingetragen.", "The host hasn't added any guests yet.")}</p>`; bindLang(); };
+    redraw(); return;
+  }
   const draw = orders => {
-    const banner = taken ? `<div class="closed">Die Bestellung von ${esc(taken)} gehört zu einem anderen Gerät und ist nicht sichtbar. Anderes Handy oder Browserdaten gelöscht? Der Gastgeber kann sie für dich freigeben.</div>` : "";
+    shown = orders;
+    const banner = taken ? `<div class="closed">${L(`Die Bestellung von ${esc(taken)} gehört zu einem anderen Gerät und ist nicht sichtbar. Anderes Handy oder Browserdaten gelöscht? Der Gastgeber kann sie für dich freigeben.`,
+      `The order of ${esc(taken)} belongs to another device and can't be shown. Different phone or cleared browser data? The host can release it for you.`)}</div>` : "";
     const btn = (g, i) => {
       const o = orders && orders[slug(g)];
-      const sub = o ? `<span class="ordered">✔ bestellt:${orderHTML(o)}</span>` : "";   // nur eigene Bestellungen
+      const sub = o ? `<span class="ordered">✔ ${L("bestellt", "ordered")}:${orderHTML(o)}</span>` : "";   // nur eigene Bestellungen
       return `<button class="guestbtn" data-g="${i}" ${event.closed ? "disabled" : ""}>${esc(g)}${sub}</button>`;
     };
     if (myGuest) {
       // Angemeldet: nur der eigene Name, wie nach einem Login
       const i = event.guests.findIndex(g => slug(g) === myGuest);
       app.innerHTML = header() + banner + `<div class="me">
-        <div class="mehead"><span>Angemeldet als</span><b>${esc(myName())}</b></div>
+        <div class="mehead"><span>${L("Angemeldet als", "Signed in as")}</span><b>${esc(myName())}</b></div>
         ${i >= 0 ? `<div class="guests" style="margin:0">${btn(event.guests[i], i)}</div>` : ""}
-        <small>Dieses Handy gehört zu ${esc(myName())}. ${event.closed ? "" : "Tippe auf deinen Namen, um deine Bestellung zu ändern."}</small>
-        ${event.closed ? "" : `<button class="logout" id="unbind">Nicht ${esc(myName())}? Abmelden</button>`}
+        <small>${L(`Dieses Handy gehört zu ${esc(myName())}.`, `This phone belongs to ${esc(myName())}.`)} ${event.closed ? "" : L("Tippe auf deinen Namen, um deine Bestellung zu ändern.", "Tap your name to change your order.")}</small>
+        ${event.closed ? "" : `<button class="logout" id="unbind">${L(`Nicht ${esc(myName())}? Abmelden`, `Not ${esc(myName())}? Sign out`)}</button>`}
       </div>`;
     } else {
       app.innerHTML = header() + banner
-        + `<label>${event.closed ? "Bestellungen" : "Wer bist du?"}</label><div class="guests">${event.guests.map(btn).join("")}</div>`;
+        + `<label>${event.closed ? L("Bestellungen", "Orders") : L("Wer bist du?", "Who are you?")}</label><div class="guests">${event.guests.map(btn).join("")}</div>`;
     }
+    bindLang();
     const ub = document.getElementById("unbind"); if (ub) ub.onclick = unbind;
     // Geschlossener Abend: Bestellungen nur anzeigen, nicht mehr ändern
     if (!event.closed) app.querySelectorAll(".guestbtn").forEach(b => b.onclick = () => pick(event.guests[+b.dataset.g]));
@@ -283,7 +328,8 @@ async function pick(name) {
   extras = event.pizzas.map(() => "");
   extraSel = event.pizzas.map(() => new Set());
   customCount = 0; customToppings = new Set(); customExtra = ""; note = ""; hadOrder = false;
-  app.innerHTML = header() + "<p style='margin:16px'>Lade deine Bestellung …</p>";
+  redraw = () => {};
+  app.innerHTML = header() + `<p style='margin:16px'>${L("Lade deine Bestellung …", "Loading your order …")}</p>`;
   try {
     const r = await api(`${base}/events/${encodeURIComponent(eventId)}/orders/${slug(guest)}?key=${API_KEY}`);
     if (r.status === 403) { showNames(guest); return; }   // gehört einem anderen Gerät
@@ -314,9 +360,9 @@ async function pick(name) {
 const chosenKey = () => customCount > 0 ? "custom" : counts.findIndex(c => c > 0);
 function summary() {
   const k = chosenKey();
-  if (k === -1) return `<div class="sum empty">Noch keine Pizza ausgewählt.</div>`;
-  const name = k === "custom" ? "Eigene Pizza" : event.pizzas[k].name;
-  return `<div class="sum"><div class="sline"><span>Deine Pizza: <b>${esc(name)}</b></span><button class="del" data-del="${k}" title="Entfernen">✕ entfernen</button></div></div>`;
+  if (k === -1) return `<div class="sum empty">${L("Noch keine Pizza ausgewählt.", "No pizza chosen yet.")}</div>`;
+  const name = k === "custom" ? ownPizza() : T(event.pizzas[k].name);
+  return `<div class="sum"><div class="sline"><span>${L("Deine Pizza", "Your pizza")}: <b>${esc(name)}</b></span><button class="del" data-del="${k}" title="${L("Entfernen", "Remove")}">✕ ${L("entfernen", "remove")}</button></div></div>`;
 }
 // Eine Pizza wählen: alle anderen werden abgewählt
 function choose(k) {
@@ -329,22 +375,23 @@ function choose(k) {
 function markChosen(k, on) {
   const card = document.getElementById("p" + k), b = card.querySelector(".choose");
   card.classList.toggle("on", on); b.classList.toggle("on", on);
-  b.textContent = on ? "✔ Ausgewählt" : "Auswählen";
+  b.textContent = on ? L("✔ Ausgewählt", "✔ Chosen") : L("Auswählen", "Choose");
   document.getElementById(k === "custom" ? "tc" : "t" + k).hidden = !on;
 }
 const refreshSummary = () => {
   document.getElementById("sum").innerHTML = summary();
   const k = chosenKey();
-  document.getElementById("barwhat").innerHTML = `<small>${esc(guest)} bestellt</small>`
-    + (k === -1 ? `<i>noch keine Pizza</i>` : `<b>${esc(k === "custom" ? "Eigene Pizza" : event.pizzas[k].name)}</b>`);
+  document.getElementById("barwhat").innerHTML = `<small>${L(`${esc(guest)} bestellt`, `${esc(guest)} orders`)}</small>`
+    + (k === -1 ? `<i>${L("noch keine Pizza", "no pizza yet")}</i>` : `<b>${esc(k === "custom" ? ownPizza() : T(event.pizzas[k].name))}</b>`);
   document.getElementById("send").disabled = k === -1;
   document.querySelectorAll("[data-del]").forEach(b => b.onclick = () => removeLine(b.dataset.del));
 };
 
 // Die gewählte Pizza wieder abwählen ( abgewählte Zutaten und Zusätze zurücksetzen)
 async function removeLine(i) {
-  const name = i === "custom" ? "Eigene Pizza" : event.pizzas[+i].name;
-  if (!await ask(`${name} aus der Bestellung von ${guest} entfernen?`, "Die Pizza wird aus der Auswahl genommen, samt abgewählter Zutaten und Extras.", "Entfernen")) return;
+  const name = i === "custom" ? ownPizza() : T(event.pizzas[+i].name);
+  if (!await ask(L(`${name} aus der Bestellung von ${guest} entfernen?`, `Remove ${name} from ${guest}'s order?`),
+    L("Die Pizza wird aus der Auswahl genommen, samt abgewählter Zutaten und Extras.", "The pizza is taken out of the selection, together with removed ingredients and extras."), L("Entfernen", "Remove"))) return;
   if (i === "custom") { customCount = 0; customToppings = new Set(); customExtra = ""; }
   else { counts[+i] = 0; without[+i] = new Set(); extras[+i] = ""; extraSel[+i] = new Set(); }
   render();
@@ -365,36 +412,41 @@ function ping(action) {
 
 // Die gespeicherte Bestellung des Gastes komplett löschen
 async function deleteOrder() {
-  if (!await ask(`Gesamte Bestellung von ${guest} löschen?`, `Achtung: Das ist die Bestellung von ${guest}. Das Löschen kann nicht rückgängig gemacht werden.`, "Ja, Bestellung löschen")) return;
+  if (!await ask(L(`Gesamte Bestellung von ${guest} löschen?`, `Delete ${guest}'s whole order?`),
+    L(`Achtung: Das ist die Bestellung von ${guest}. Das Löschen kann nicht rückgängig gemacht werden.`, `Careful: this is ${guest}'s order. Deleting it can't be undone.`), L("Ja, Bestellung löschen", "Yes, delete order"))) return;
   const r = await api(`${base}/events/${encodeURIComponent(eventId)}/orders/${slug(guest)}?key=${API_KEY}`, {method: "DELETE"});
   if (r.ok) { ping("delete"); await api(deviceURL(), {method: "DELETE"}).then(x => { if (x.ok) myGuest = ""; }).catch(() => {}); showNames(); } else document.getElementById("msg").textContent = r.status === 403
-    ? "Das ist die Bestellung eines anderen Geräts – nur der Gastgeber kann sie löschen."
-    : "Löschen hat nicht geklappt – bitte nochmal versuchen.";
+    ? L("Das ist die Bestellung eines anderen Geräts – nur der Gastgeber kann sie löschen.", "This order belongs to another device – only the host can delete it.")
+    : L("Löschen hat nicht geklappt – bitte nochmal versuchen.", "Deleting didn't work – please try again.");
 }
 
 function render() {
+  redraw = render;
+  const msgText = (document.getElementById("msg") || {}).textContent || "";
   app.classList.add("withbar");
   app.innerHTML = header() + `
-    <div class="hello"><div>Hallo <b>${esc(guest)}</b>!</div><a id="change">Name ändern</a></div>
-    ${hadOrder ? "<div class='sum'>Du hast schon bestellt – deine Auswahl ist unten eingetragen. Du kannst sie ändern und erneut abschicken.</div>" : ""}
+    <div class="hello"><div>${L("Hallo", "Hello")} <b>${esc(guest)}</b>!</div><a id="change">${L("Name ändern", "Change name")}</a></div>
+    ${hadOrder ? `<div class='sum'>${L("Du hast schon bestellt – deine Auswahl ist unten eingetragen. Du kannst sie ändern und erneut abschicken.", "You've already ordered – your choice is filled in below. You can change it and send it again.")}</div>` : ""}
     <div id="sum">${summary()}</div>
     ${event.pizzas.map((p, i) => `<div class="pizza${counts[i] ? " on" : ""}" id="p${i}">
-      <div class="row"><div><div class="name">${esc(p.name)}</div><div class="info">${esc(p.info || "")}</div></div>
-        <button class="choose${counts[i] ? " on" : ""}" data-c="${i}">${counts[i] ? "✔ Ausgewählt" : "Auswählen"}</button></div>
-      <div class="info" style="margin-top:6px">${esc(p.toppings.map(t => t.name).join(", "))}</div>
-      <div class="toppings" id="t${i}" ${counts[i] ? "" : "hidden"}>Abwählen, was du nicht möchtest:<div class="extras">${p.toppings.map(t => `<label><input type="checkbox" style="width:auto" ${without[i].has(t.name) ? "" : "checked"} data-i="${i}" data-t="${esc(t.name)}"> ${esc(t.name)}</label>`).join("")}</div>
-        ${p.extraOptions.length ? `<div style="margin-top:8px">Extra dazu:</div><div class="extras">${p.extraOptions.map(n => `<label><input type="checkbox" style="width:auto" ${extraSel[i].has(n) ? "checked" : ""} data-ei="${i}" data-e="${esc(n)}"> ${esc(n)}</label>`).join("")}</div>` : ""}
-        ${extrasFromList ? "" : `<input placeholder="Andere Zusatzzutat (optional, mehrere mit Komma)" data-x="${i}" value="${esc(extras[i])}" style="margin-top:8px">`}</div>
+      <div class="row"><div><div class="name">${esc(T(p.name))}</div><div class="info">${esc(p.info ? T(p.info) : "")}</div></div>
+        <button class="choose${counts[i] ? " on" : ""}" data-c="${i}">${counts[i] ? L("✔ Ausgewählt", "✔ Chosen") : L("Auswählen", "Choose")}</button></div>
+      <div class="info" style="margin-top:6px">${esc(p.toppings.map(t => T(t.name)).join(", "))}</div>
+      <div class="toppings" id="t${i}" ${counts[i] ? "" : "hidden"}>${L("Abwählen, was du nicht möchtest:", "Untick what you don't want:")}<div class="extras">${p.toppings.map(t => `<label><input type="checkbox" style="width:auto" ${without[i].has(t.name) ? "" : "checked"} data-i="${i}" data-t="${esc(t.name)}"> ${esc(T(t.name))}</label>`).join("")}</div>
+        ${p.extraOptions.length ? `<div style="margin-top:8px">${L("Extra dazu:", "Add extra:")}</div><div class="extras">${p.extraOptions.map(n => `<label><input type="checkbox" style="width:auto" ${extraSel[i].has(n) ? "checked" : ""} data-ei="${i}" data-e="${esc(n)}"> ${esc(T(n))}</label>`).join("")}</div>` : ""}
+        ${extrasFromList ? "" : `<input placeholder="${L("Andere Zusatzzutat (optional, mehrere mit Komma)", "Other extra ingredient (optional, separate with commas)")}" data-x="${i}" value="${esc(extras[i])}" style="margin-top:8px">`}</div>
     </div>`).join("")}
     <div class="pizza${customCount ? " on" : ""}" id="pcustom">
-      <div class="row"><div><div class="name">Eigene Pizza</div><div class="info">Zutaten selbst auswählen</div></div>
-        <button class="choose${customCount ? " on" : ""}" data-c="custom">${customCount ? "✔ Ausgewählt" : "Auswählen"}</button></div>
-      <div class="toppings" id="tc" ${customCount ? "" : "hidden"}><div class="extras">${pool.map((t, k) => `<label><input type="checkbox" style="width:auto" ${customToppings.has(k) ? "checked" : ""} data-k="${k}"> ${esc(t.name)}</label>`).join("")}</div>
-        <input placeholder="Eigene Zutat dazu (mehrere mit Komma)" id="cx" value="${esc(customExtra)}" style="margin-top:8px"></div>
+      <div class="row"><div><div class="name">${esc(ownPizza())}</div><div class="info">${L("Zutaten selbst auswählen", "Pick your own ingredients")}</div></div>
+        <button class="choose${customCount ? " on" : ""}" data-c="custom">${customCount ? L("✔ Ausgewählt", "✔ Chosen") : L("Auswählen", "Choose")}</button></div>
+      <div class="toppings" id="tc" ${customCount ? "" : "hidden"}><div class="extras">${pool.map((t, k) => `<label><input type="checkbox" style="width:auto" ${customToppings.has(k) ? "checked" : ""} data-k="${k}"> ${esc(T(t.name))}</label>`).join("")}</div>
+        <input placeholder="${L("Eigene Zutat dazu (mehrere mit Komma)", "Add your own ingredient (separate with commas)")}" id="cx" value="${esc(customExtra)}" style="margin-top:8px"></div>
     </div>
-    <textarea id="note" rows="2" placeholder="Anmerkung (optional)">${esc(note)}</textarea>
-    <div class="bar"><div id="msg" role="status"></div><div class="in"><div class="what" id="barwhat"></div><button class="send" id="send">Bestellung abschicken</button></div></div>
-    ${hadOrder ? `<button class='delorder' id='delorder'>Gesamte Bestellung von ${esc(guest)} löschen</button>` : ""}`;
+    <textarea id="note" rows="2" placeholder="${L("Anmerkung (optional)", "Note (optional)")}">${esc(note)}</textarea>
+    <div class="bar"><div id="msg" role="status"></div><div class="in"><div class="what" id="barwhat"></div><button class="send" id="send">${L("Bestellung abschicken", "Send order")}</button></div></div>
+    ${hadOrder ? `<button class='delorder' id='delorder'>${L(`Gesamte Bestellung von ${esc(guest)} löschen`, `Delete ${esc(guest)}'s whole order`)}</button>` : ""}`;
+  bindLang();
+  if (msgText) document.getElementById("msg").textContent = msgText;
   document.getElementById("change").onclick = () => showNames();
   // Nochmal tippen auf die gewählte Pizza wählt sie wieder ab
   app.querySelectorAll("button.choose").forEach(b => b.onclick = () => {
@@ -425,23 +477,24 @@ async function send() {
   if (customCount > 0) {
     const chosen = [...customToppings].sort((a, b) => a - b).map(k => pool[k]);
     const cx = splitExtra(customExtra);
-    if (!chosen.length && !cx.length) { msg.textContent = "Bitte Zutaten für die eigene Pizza wählen."; return; }
+    if (!chosen.length && !cx.length) { msg.textContent = L("Bitte Zutaten für die eigene Pizza wählen.", "Please pick ingredients for your own pizza."); return; }
     lines.push({name: "Eigene Pizza", count: 1, without: [], custom: chosen, extra: cx});
   }
-  if (!lines.length) { msg.textContent = "Bitte eine Pizza wählen."; return; }
+  if (!lines.length) { msg.textContent = L("Bitte eine Pizza wählen.", "Please choose a pizza."); return; }
   const order = {guest, lines, note: note.trim()};
-  if (!await bindDevice(guest)) { msg.textContent = `Dieses Handy ist schon für ${myName() || "einen anderen Gast"} eingetragen. Pro Handy kann nur ein Gast bestellen.`; return; }
+  if (!await bindDevice(guest)) { msg.textContent = L(`Dieses Handy ist schon für ${myName() || "einen anderen Gast"} eingetragen. Pro Handy kann nur ein Gast bestellen.`,
+    `This phone is already registered for ${myName() || "another guest"}. Only one guest can order per phone.`); return; }
   // Bestellung gehört diesem Gerät (neu oder frei/alt: wird jetzt übernommen)
   const r = await api(`${base}/events/${encodeURIComponent(eventId)}/orders/${slug(guest)}?key=${API_KEY}`, {
     method: "PATCH", headers: {"Content-Type": "application/json"},
     body: JSON.stringify({fields: {data: {stringValue: JSON.stringify(order)}, owner: {stringValue: myUid}}})
   });
-  msg.textContent = r.ok ? "Danke! Bestellung gespeichert ✔ (du kannst sie jederzeit erneut abschicken)"
-    : r.status === 403 ? "Diese Bestellung gehört einem anderen Gerät – der Gastgeber kann sie freigeben."
-    : "Fehler beim Senden – bitte nochmal versuchen.";
+  msg.textContent = r.ok ? L("Danke! Bestellung gespeichert ✔ (du kannst sie jederzeit erneut abschicken)", "Thanks! Order saved ✔ (you can send it again any time)")
+    : r.status === 403 ? L("Diese Bestellung gehört einem anderen Gerät – der Gastgeber kann sie freigeben.", "This order belongs to another device – the host can release it.")
+    : L("Fehler beim Senden – bitte nochmal versuchen.", "Sending failed – please try again.");
   if (r.ok) { ping("save"); setTimeout(showNames, 1500); }
 }
-load().catch(() => app.textContent = "Fehler beim Laden.");
+load().catch(() => app.textContent = L("Fehler beim Laden.", "Loading failed."));
 </script>
 </body>
 </html>

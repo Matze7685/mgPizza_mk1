@@ -29,6 +29,7 @@ struct GuestEvent: Codable {
     var closed: Bool?             // true: Gäste sehen die Karte, können aber nicht mehr bestellen
     var extras: [String]?         // immer angebotene Zusatzzutaten (z. B. Parmesan), auch wenn keine Pizza sie hat
     var extraAmounts: [Topping]?  // Zusatzzutaten zum Ankreuzen mit Menge pro Pizza (Einstellung „Zusatzmengen pro Pizza“)
+    var en: [String: String]?     // Englische Fassung: deutscher Text -> Englisch (Gäste schalten oben auf „English“ um)
 }
 
 /// Ein Abend/Anlass mit eigenem Gästelink. Die Liste liegt nur lokal in der App (Übersicht für den Gastgeber);

@@ -8521,6 +8521,56 @@
           }
         }
       }
+    },
+    "English menu" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speisekarte auf Englisch"
+          }
+        }
+      }
+    },
+    "English" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Englisch"
+          }
+        }
+      }
+    },
+    "Send menu in English as text" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speisekarte auf Englisch als Text senden"
+          }
+        }
+      }
+    },
+    "Send menu in English as PDF" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speisekarte auf Englisch als PDF senden"
+          }
+        }
+      }
+    },
+    "Grey suggestions are used automatically. Type only where you want a different English text. Guests switch between Deutsch and English at the top of the guest page; orders always arrive in German." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die grauen Vorschläge werden automatisch verwendet. Trag nur dort etwas ein, wo du einen anderen englischen Text möchtest. Gäste schalten oben auf der Gästeseite zwischen Deutsch und English um; Bestellungen kommen immer auf Deutsch an."
+          }
+        }
+      }
     }
   },
   "version" : "1.2"

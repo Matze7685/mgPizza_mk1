@@ -8,13 +8,24 @@ import SwiftUI
 
 /// Speisekarte als hübsches PDF zum Verschicken
 enum MenuPDF {
+    /// Hinweis unter der englischen Karte (fest englisch, unabhängig von der Sprache des iPhones)
+    static let englishReplyHint = "Please reply with number × count, e.g. “1×2, 3×1”. Thanks!"
+
+    /// - Parameter english: Wörterbuch Deutsch -> Englisch (`MenuEnglish`); nil = Karte wie in der App
     @MainActor
-    static func render(title: String, date: Date, pizzas: [MenuPizza]) -> URL? {
-        let card = MenuCardView(title: title, date: date,
-                                items: pizzas.map { ($0.name, $0.info, $0.toppingsText) })
+    static func render(title: String, date: Date, pizzas: [MenuPizza], english: [String: String]? = nil) -> URL? {
+        let en = { (text: String) in english?[text] ?? text }
+        let card = MenuCardView(title: en(title), date: date,
+                                items: pizzas.map { pizza in
+                                    english == nil ? (pizza.name, pizza.info, pizza.toppingsText)
+                                        : (en(pizza.name), en(pizza.info), pizza.toppings.map { en($0.name) }.joined(separator: ", "))
+                                },
+                                englishHint: english == nil ? nil : englishReplyHint)
+            .environment(\.locale, english == nil ? .current : Locale(identifier: "en_GB"))
             .frame(width: 595)          // A4-Breite in Punkt
         let renderer = ImageRenderer(content: card)
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(String(localized: "Menu")).pdf")
+        let file = english == nil ? String(localized: "Menu") : "Menu (English)"
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(file).pdf")
         var ok = false
         renderer.render { size, draw in
             var box = CGRect(origin: .zero, size: CGSize(width: 595, height: max(size.height, 842)))
@@ -35,6 +46,8 @@ struct MenuCardView: View {
     var title: String
     var date: Date
     var items: [(name: String, info: String, toppings: String)]
+    /// Fester englischer Hinweis unten (englische Karte); nil = übersetzter Hinweis der App
+    var englishHint: String? = nil
 
     var body: some View {
         VStack(spacing: 24) {
@@ -65,7 +78,7 @@ struct MenuCardView: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            Text("Please reply with number × count, e.g. “1×2, 3×1”. Thanks!")
+            (englishHint.map { Text(verbatim: $0) } ?? Text("Please reply with number × count, e.g. “1×2, 3×1”. Thanks!"))
                 .font(.system(size: 13, design: .serif)).italic().foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
         }

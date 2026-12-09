@@ -5,6 +5,7 @@
 
 import SwiftData
 import SwiftUI
+import Translation
 
 /// Untermenü „Pizzen & Mengen“: auswählbare Pizzen, Belag, Zusatzmengen und Einstellungen der Gästeseite (ändert sich selten)
 struct MenuSettingsView: View {
@@ -50,6 +51,9 @@ struct MenuSettingsView: View {
             }
 
             Section {
+                NavigationLink { MenuEnglishEditor(pizzas: planPizzas.filter(\.isOnMenu)) } label: {
+                    Label("English menu", systemImage: "globe")
+                }
                 Toggle("Push for guest orders", systemImage: "bell.badge", isOn: $pushEnabled)
                     .onChange(of: pushEnabled) { _, on in Task { on ? await GuestPush.enable() : await GuestPush.disable() } }
                 if pushEnabled && !pushStatus.isEmpty {
@@ -435,6 +439,171 @@ struct MenuPizzaEditor: View {
                 ToolbarItem(placement: .topBarLeading) { EditButton() }
                 ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } }
             }
+        }
+    }
+}
+
+// MARK: - Speisekarte auf Englisch
+
+/// Englische Texte für die Speisekarte (Gästeseite, Text und PDF). Gespeichert wird nur, was Mathias selbst
+/// eingetragen hat; alles andere kommt aus der eingebauten Zutatenliste, den App-Übersetzungen oder – falls die
+/// Sprachen auf dem iPhone geladen sind – aus Apples Übersetzung auf dem Gerät. Bestellungen bleiben deutsch.
+enum MenuEnglish {
+    private static let key = "menuEnglish_v1"
+
+    /// Von Hand eingetragene Übersetzungen: deutscher Text (klein geschrieben) -> Englisch
+    static var overrides: [String: String] {
+        get {
+            guard let data = UserDefaults.standard.data(forKey: key),
+                  let dict = try? JSONDecoder().decode([String: String].self, from: data) else { return [:] }
+            return dict
+        }
+        set { UserDefaults.standard.set(try? JSONEncoder().encode(newValue), forKey: key) }
+    }
+
+    static func setOverride(_ english: String, for german: String) {
+        var dict = overrides
+        let value = english.trimmingCharacters(in: .whitespacesAndNewlines)
+        dict[normalized(german)] = value.isEmpty ? nil : value
+        overrides = dict
+    }
+
+    private static func normalized(_ text: String) -> String {
+        text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    }
+
+    /// Häufige Zutaten und Beschreibungen (die Zusatzzutaten der App sind deutsch eingetragen)
+    private static let glossary: [String: String] = [
+        "tomatensauce": "Tomato sauce", "tomatensoße": "Tomato sauce", "pizzasauce": "Pizza sauce",
+        "mozzarella": "Mozzarella", "reibekäse": "Grated cheese", "pizza-reibekäse": "Grated pizza cheese",
+        "ananas": "Pineapple", "champignons": "Mushrooms", "pilze": "Mushrooms", "oliven": "Olives",
+        "schwarze oliven": "Black olives", "mais": "Sweetcorn", "paprika": "Bell pepper", "speck": "Bacon",
+        "zwiebel": "Onion", "zwiebeln": "Onions", "rote zwiebel": "Red onion", "rucola": "Rocket",
+        "salami": "Salami", "scharfe salami": "Spicy salami", "schinken": "Ham", "kochschinken": "Cooked ham",
+        "rohschinken": "Cured ham", "parmaschinken": "Parma ham", "thunfisch": "Tuna", "knoblauch": "Garlic",
+        "parmesan": "Parmesan", "gorgonzola": "Gorgonzola", "basilikum": "Basil", "frisches basilikum": "Fresh basil",
+        "artischocken": "Artichokes", "peperoni": "Chilli peppers", "dönerfleisch": "Doner meat",
+        "tomaten": "Tomatoes", "kirschtomaten": "Cherry tomatoes", "ei": "Egg", "chili": "Chilli",
+        "chiliflocken": "Chilli flakes", "olivenöl": "Olive oil", "oregano": "Oregano", "spinat": "Spinach",
+        "sardellen": "Anchovies", "kapern": "Capers", "zucchini": "Courgette", "aubergine": "Aubergine",
+        "hähnchen": "Chicken", "jalapeños": "Jalapeños", "feta": "Feta", "ricotta": "Ricotta",
+        "burrata": "Burrata", "honig": "Honey", "trüffel": "Truffle", "eigene pizza": "Your own pizza",
+        "scharf": "Spicy", "ohne käse": "Without cheese", "ohne tomate": "Without tomato", "der klassiker": "The classic",
+        "vegetarisch": "Vegetarian", "vegan": "Vegan", "pizzaabend": "Pizza night", "speisekarte": "Menu",
+    ]
+
+    /// Deutsche Übersetzungen der App rückwärts: „Kochschinken“ -> „Cooked ham“ (Belag der Startpizzen)
+    private static let fromCatalog: [String: String] = {
+        guard let url = Bundle.main.url(forResource: "Localizable", withExtension: "strings", subdirectory: nil, localization: "de"),
+              let table = NSDictionary(contentsOf: url) as? [String: String] else { return [:] }
+        var out: [String: String] = [:]
+        for (english, german) in table where !english.contains("%") && english.count < 60 {
+            out[normalized(german)] = english
+        }
+        return out
+    }()
+
+    /// Englisch ohne Netz und ohne Übersetzungsdienst; nil = unbekannt
+    static func known(_ german: String) -> String? {
+        let key = normalized(german)
+        guard !key.isEmpty else { return nil }
+        if let own = overrides[key] { return own }
+        if let word = glossary[key] { return word }
+        if let app = fromCatalog[key] { return app }
+        // Klammerzusatz („Mozzarella (Fior di Latte)“): Wort davor übersetzen, Zusatz behalten
+        if let open = german.firstIndex(of: "("), open > german.startIndex {
+            let head = String(german[..<open])
+            if let word = glossary[normalized(head)] ?? fromCatalog[normalized(head)] {
+                return word + " " + german[open...]
+            }
+        }
+        return nil
+    }
+
+    /// Übersetzung auf dem Gerät (Apple Translation), nur wenn Deutsch und Englisch schon geladen sind.
+    /// Ohne geladene Sprachen bleibt der Text deutsch – die Gästeseite zeigt ihn dann einfach so.
+    static func machineTranslate(_ texts: [String]) async -> [String: String] {
+        guard !texts.isEmpty else { return [:] }
+        let session = TranslationSession(installedSource: Locale.Language(identifier: "de"),
+                                         target: Locale.Language(identifier: "en"))
+        let requests = texts.enumerated().map { TranslationSession.Request(sourceText: $1, clientIdentifier: "\($0)") }
+        guard let responses = try? await session.translations(from: requests) else { return [:] }
+        var out: [String: String] = [:]
+        for response in responses {
+            guard let id = response.clientIdentifier, let index = Int(id), texts.indices.contains(index) else { continue }
+            let english = response.targetText.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !english.isEmpty { out[texts[index]] = english }
+        }
+        return out
+    }
+
+    /// Alle Texte der Karte, die eine englische Fassung brauchen (Pizza, Beschreibung, Belag, Zusatzzutaten)
+    static func menuTexts(of pizzas: [MenuPizza]) -> [String] {
+        var seen = Set<String>(), out: [String] = []
+        func add(_ text: String) {
+            let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !trimmed.isEmpty, seen.insert(normalized(trimmed)).inserted { out.append(trimmed) }
+        }
+        for pizza in pizzas {
+            add(pizza.name); add(pizza.info); pizza.toppings.forEach { add($0.name) }
+        }
+        ExtraDefaults.all.forEach { add($0.name) }
+        MenuPizza.alwaysOfferedExtras.forEach(add)
+        add("Eigene Pizza")
+        return out
+    }
+
+    /// Wörterbuch Deutsch -> Englisch für die Gästeseite (nur Einträge, die sich wirklich unterscheiden).
+    /// Pizzanamen ohne eigene Übersetzung bleiben, wie sie sind (meist italienisch).
+    static func dictionary(for pizzas: [MenuPizza], extra: [String] = []) async -> [String: String] {
+        let names = Set(pizzas.map { normalized($0.name) })
+        var out: [String: String] = [:]
+        var unknown: [String] = []
+        for text in menuTexts(of: pizzas) + extra where !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            if let word = known(text) { out[text] = word }
+            else if !names.contains(normalized(text)) { unknown.append(text) }
+        }
+        for (text, english) in await machineTranslate(unknown) { out[text] = english }
+        return out.filter { $0.key != $0.value }
+    }
+}
+
+/// Einstellungen › Pizzen & Mengen › „Speisekarte auf Englisch“: alle Texte der Karte mit englischer Fassung
+struct MenuEnglishEditor: View {
+    var pizzas: [MenuPizza]
+    @State private var texts: [String] = []
+    @State private var own: [String: String] = [:]
+    @State private var suggested: [String: String] = [:]
+
+    var body: some View {
+        List {
+            Section {
+                ForEach(texts, id: \.self) { german in
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(german).font(.caption).foregroundStyle(.secondary)
+                        TextField(suggested[german] ?? german, text: Binding {
+                            own[german] ?? ""
+                        } set: { value in
+                            own[german] = value
+                            MenuEnglish.setOverride(value, for: german)
+                        })
+                        .autocorrectionDisabled()
+                    }
+                }
+            } footer: {
+                Text("Grey suggestions are used automatically. Type only where you want a different English text. Guests switch between Deutsch and English at the top of the guest page; orders always arrive in German.")
+            }
+        }
+        .navigationTitle("English menu")
+        .navigationBarTitleDisplayMode(.inline)
+        .task {
+            texts = MenuEnglish.menuTexts(of: pizzas)
+            let stored = MenuEnglish.overrides
+            own = Dictionary(uniqueKeysWithValues: texts.compactMap { text in
+                stored[text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()].map { (text, $0) }
+            })
+            // Grau: was ohne eigenen Eintrag auf der Gästeseite steht
+            suggested = await MenuEnglish.dictionary(for: pizzas)
         }
     }
 }
