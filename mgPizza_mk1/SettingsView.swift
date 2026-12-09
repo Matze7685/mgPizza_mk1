@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import WidgetKit
 
 struct SettingsView: View {
     @AppStorage(AppKeys.doughSpeak) private var doughSpeak = false
@@ -17,6 +18,8 @@ struct SettingsView: View {
     @AppStorage(AppKeys.foldShowNext) private var foldShowNext = false
     @AppStorage(AppKeys.showIntro) private var showIntro = true
     @AppStorage(AppKeys.hideIsland) private var hideIsland = false
+    @AppStorage(WidgetColorTheme.storageKey, store: UserDefaults(suiteName: WidgetSnapshot.appGroup))
+    private var widgetColor: WidgetColorTheme = .automatic
     @State private var playingIntro = false
 
     var body: some View {
@@ -60,6 +63,26 @@ struct SettingsView: View {
                 Text("Live Activities")
             } footer: {
                 Text("When off, timers are only shown on the Lock Screen. iOS always keeps a small symbol in the Dynamic Island.")
+            }
+            Section {
+                Picker("Widget color", selection: $widgetColor) {
+                    ForEach(WidgetColorTheme.allCases) { theme in
+                        Label {
+                            Text(theme.title)
+                        } icon: {
+                            WidgetColorSwatch(theme: theme)
+                        }
+                        .tag(theme)
+                    }
+                }
+                .pickerStyle(.navigationLink)
+                .onChange(of: widgetColor) { WidgetCenter.shared.reloadAllTimelines() }
+                WidgetColorPreview(theme: widgetColor)
+                    .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 16))
+            } header: {
+                Text("Widget")
+            } footer: {
+                Text("Background of the Home Screen widget. Text colors are adjusted to each color so everything stays easy to read. Automatic follows light and dark mode.")
             }
             Section {
                 Toggle("Announce dough timers on speaker", isOn: $doughSpeak)
@@ -144,6 +167,51 @@ struct SettingsView: View {
         .fullScreenCover(isPresented: $playingIntro) {
             IntroAnimationView { playingIntro = false }
         }
+    }
+}
+
+/// Kleiner Farbkreis für die Auswahl der Widget-Farbe (bei „Automatisch“ halb hell, halb dunkel)
+private struct WidgetColorSwatch: View {
+    let theme: WidgetColorTheme
+
+    var body: some View {
+        Group {
+            if theme == .automatic {
+                HStack(spacing: 0) {
+                    WidgetColorTheme.cream.background[0]
+                    WidgetColorTheme.charcoal.background[0]
+                }
+            } else {
+                LinearGradient(colors: theme.background, startPoint: .top, endPoint: .bottom)
+            }
+        }
+        .frame(width: 22, height: 22)
+        .clipShape(Circle())
+        .overlay(Circle().strokeBorder(.secondary.opacity(0.4), lineWidth: 0.5))
+    }
+}
+
+/// Vorschau des Widgets in der gewählten Farbe
+private struct WidgetColorPreview: View {
+    let theme: WidgetColorTheme
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        let colors = theme.resolved(for: scheme)
+        VStack(alignment: .leading, spacing: 4) {
+            Label("Dough", systemImage: "timer").font(.caption.bold()).foregroundStyle(colors.doughAccent)
+            Text(verbatim: "8× 250 g").font(.headline).foregroundStyle(colors.primary)
+            Label("Out of the fridge", systemImage: "refrigerator").font(.caption).foregroundStyle(colors.secondary)
+            Text(verbatim: "2:45:10").font(.title3.monospacedDigit().bold()).foregroundStyle(colors.primary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(14)
+        .background(LinearGradient(colors: colors.background, startPoint: .top, endPoint: .bottom),
+                    in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .frame(maxWidth: 170)
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(Text("Widget preview"))
     }
 }
 

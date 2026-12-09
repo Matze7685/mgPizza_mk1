@@ -40,8 +40,7 @@ struct PizzaStatusWidget: Widget {
         StaticConfiguration(kind: "PizzaStatusWidget", provider: PizzaStatusProvider()) { entry in
             PizzaStatusView(entry: entry)
                 .containerBackground(for: .widget) {
-                    LinearGradient(colors: [Color(red: 0.99, green: 0.95, blue: 0.88), Color(red: 0.98, green: 0.88, blue: 0.78)],
-                                   startPoint: .top, endPoint: .bottom)
+                    PizzaWidgetBackground()
                 }
         }
         .configurationDisplayName("Pizza status")
@@ -50,9 +49,22 @@ struct PizzaStatusWidget: Widget {
     }
 }
 
+/// Hintergrund in der gewählten Widget-Farbe (Einstellungen › Widget)
+struct PizzaWidgetBackground: View {
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        LinearGradient(colors: WidgetColorTheme.current.resolved(for: scheme).background, startPoint: .top, endPoint: .bottom)
+    }
+}
+
 struct PizzaStatusView: View {
     @Environment(\.widgetFamily) private var family
+    @Environment(\.colorScheme) private var scheme
     var entry: PizzaStatusEntry
+
+    /// Gewählte Farbe; Text- und Akzentfarben passen immer zum Hintergrund (Kontrast)
+    private var theme: WidgetColorTheme { WidgetColorTheme.current.resolved(for: scheme) }
 
     private var dough: WidgetSnapshot.Dough? { entry.snapshot?.doughs.first }
     private var step: WidgetSnapshot.Step? {
@@ -72,11 +84,15 @@ struct PizzaStatusView: View {
         case .systemMedium:
             HStack(alignment: .top, spacing: 16) {
                 doughBlock.frame(maxWidth: .infinity, alignment: .leading)
-                Divider()
+                Rectangle().fill(theme.secondary.opacity(0.35)).frame(width: 1)
                 eventBlock.frame(maxWidth: .infinity, alignment: .leading)
             }
+            .themed(theme)
         default:
-            if dough != nil { doughBlock } else { eventBlock }
+            Group {
+                if dough != nil { doughBlock } else { eventBlock }
+            }
+            .themed(theme)
         }
     }
 
@@ -84,11 +100,11 @@ struct PizzaStatusView: View {
 
     private var doughBlock: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Label("Dough", systemImage: "timer").font(.caption.bold()).foregroundStyle(.orange)
+            Label("Dough", systemImage: "timer").font(.caption.bold()).foregroundStyle(theme.doughAccent)
             if let dough {
                 Text(dough.name).font(.headline).lineLimit(2).minimumScaleFactor(0.8)
                 if let step {
-                    Label(step.title, systemImage: step.symbol).font(.caption).foregroundStyle(.secondary)
+                    Label(step.title, systemImage: step.symbol).font(.caption).foregroundStyle(theme.secondary)
                     if step.date > entry.date {
                         Text(step.date, style: .timer).font(.title3.monospacedDigit().bold())
                     } else {
@@ -98,7 +114,7 @@ struct PizzaStatusView: View {
                     Text(dough.status).font(.title3.bold())
                 }
             } else {
-                Text("No dough running").font(.callout).foregroundStyle(.secondary)
+                Text("No dough running").font(.callout).foregroundStyle(theme.secondary)
             }
             Spacer(minLength: 0)
         }
@@ -106,15 +122,15 @@ struct PizzaStatusView: View {
 
     private var eventBlock: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Label("Event", systemImage: "party.popper").font(.caption.bold()).foregroundStyle(.red)
+            Label("Event", systemImage: "party.popper").font(.caption.bold()).foregroundStyle(theme.eventAccent)
             if let event {
                 Text(event.title).font(.headline).lineLimit(2).minimumScaleFactor(0.8)
                 Text(event.date, format: .dateTime.weekday(.abbreviated).day().month(.abbreviated).hour().minute())
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption).foregroundStyle(theme.secondary)
                 Text(event.date, style: .relative).font(.caption.bold())
-                Text(event.detail).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                Text(event.detail).font(.caption).foregroundStyle(theme.secondary).lineLimit(2)
             } else {
-                Text("No event planned").font(.callout).foregroundStyle(.secondary)
+                Text("No event planned").font(.callout).foregroundStyle(theme.secondary)
             }
             Spacer(minLength: 0)
         }
@@ -148,6 +164,14 @@ struct PizzaStatusView: View {
         } else {
             Text("🍕 Pizza")
         }
+    }
+}
+
+private extension View {
+    /// Grundtextfarbe und Erscheinungsbild passend zur Widget-Farbe (nur Homescreen, nicht Sperrbildschirm)
+    func themed(_ theme: WidgetColorTheme) -> some View {
+        foregroundStyle(theme.primary)
+            .environment(\.colorScheme, theme.colorScheme)
     }
 }
 

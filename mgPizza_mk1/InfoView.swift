@@ -205,6 +205,10 @@ enum Changelog {
     }
 
     static let entries: [Entry] = [
+        Entry(version: "1.16", builds: "98", date: "09.12.26", title: "Widget-Farbe", changes: [
+            "Einstellungen › Widget: Farbe des Homescreen-Widgets wählbar (Automatisch, Creme, Anthrazit, Tomatenrot, Basilikumgrün, Nachtblau) mit Vorschau",
+            "Widget gut lesbar: Schrift- und Akzentfarben passen zu jeder Farbe (Kontrast mindestens 4,5 : 1); im Dunkelmodus keine weiße Schrift mehr auf hellem Beige",
+        ]),
         Entry(version: "1.15", builds: "97", date: "06.12.26", title: "Eine Pizza pro Gast", changes: [
             "Gästeseite: keine Mengenauswahl mehr – jeder Gast wählt genau eine Pizza („Auswählen“, nochmal tippen wählt ab); weitere Personen bekommen einen eigenen Namen",
             "Gästeseite: „Bestellung abschicken“ sitzt in einer festen Leiste unten mit Name und gewählter Pizza; ausgegraut, solange keine Pizza gewählt ist",
