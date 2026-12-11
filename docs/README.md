@@ -100,3 +100,11 @@ schon `pushTokens` und `pings`.
 - Die Übersicht liegt nur in der App. Gäste sehen nie eine Liste anderer Abende.
 
 **Alternative zu GitHub Pages:** Die Seite kann auch auf einem Mac mini laufen und über einen Cloudflare Tunnel per https erreichbar sein. Anleitung: [`hosting/mac-mini/ANLEITUNG.md`](../hosting/mac-mini/ANLEITUNG.md).
+
+## Englisch
+
+Oben auf der Gästeseite schalten Gäste zwischen „Deutsch“ und „English“ um. Ohne Auswahl richtet sich die Seite nach der
+Sprache des Handys; mit `&lang=en` im Link startet sie gleich auf Englisch. Die englischen Texte der Karte (Pizzen,
+Beschreibungen, Zutaten, Titel, Begrüßung) schickt die App beim Veröffentlichen mit (`en` im Anlass, Deutsch -> Englisch);
+anpassen unter Einstellungen › Pizzen & Mengen › „Speisekarte auf Englisch“. Bestellungen werden immer mit den deutschen
+Namen gespeichert, damit die App sie wie bisher zuordnet.

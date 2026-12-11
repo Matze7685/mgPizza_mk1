@@ -205,6 +205,12 @@ enum Changelog {
     }
 
     static let entries: [Entry] = [
+        Entry(version: "1.17", builds: "100", date: "11.12.26", title: "Speisekarte auf Englisch", changes: [
+            "Gästeseite auf Englisch: oben „Deutsch | English“ zum Umschalten; Handys mit englischer Sprache sehen sie gleich auf Englisch. Bestellungen kommen trotzdem auf Deutsch an",
+            "Einstellungen › Pizzen & Mengen › „Speisekarte auf Englisch“: alle Pizzen, Beschreibungen und Zutaten mit englischem Vorschlag, eigene Übersetzung eintragbar",
+            "Übersetzung: eingebaute Zutatenliste, sonst Apples Übersetzung auf dem iPhone (wenn Deutsch und Englisch geladen sind); Pizzanamen bleiben, wenn nichts eingetragen ist",
+            "„Speisekarte ohne Gästeseite senden“: auch als englischer Text und englisches PDF",
+        ]),
         Entry(version: "1.16", builds: "98–99", date: "11.12.26", title: "Widget-Farbe", changes: [
             "Zutaten nicht mehr doppelt: „Mozzarella“ und „Mozzarella (Fior di Latte)“ (und andere Schreibweisen derselben Zutat) gelten als eine Zutat – in „Neue Pizza“, „Belagmengen“ und auf der Gästeseite; gespeicherte Pizzen werden auf eine Schreibweise vereinheitlicht",
             "Einstellungen › Widget: Farbe des Homescreen-Widgets wählbar (Automatisch, Creme, Anthrazit, Tomatenrot, Basilikumgrün, Nachtblau) mit Vorschau",
