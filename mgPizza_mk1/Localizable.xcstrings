@@ -8522,6 +8522,86 @@
         }
       }
     },
+    "Automatic (light/dark)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatisch (hell/dunkel)"
+          }
+        }
+      }
+    },
+    "Cream" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Creme"
+          }
+        }
+      }
+    },
+    "Charcoal" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anthrazit"
+          }
+        }
+      }
+    },
+    "Night blue" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nachtblau"
+          }
+        }
+      }
+    },
+    "Widget color" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Widget-Farbe"
+          }
+        }
+      }
+    },
+    "Widget" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Widget"
+          }
+        }
+      }
+    },
+    "Widget preview" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Widget-Vorschau"
+          }
+        }
+      }
+    },
+    "Background of the Home Screen widget. Text colors are adjusted to each color so everything stays easy to read. Automatic follows light and dark mode." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hintergrund des Homescreen-Widgets. Die Schriftfarben passen sich jeder Farbe an, damit alles gut lesbar bleibt. „Automatisch“ folgt dem hellen bzw. dunklen Erscheinungsbild."
+          }
+        }
+      }
+    },
     "English menu" : {
       "localizations" : {
         "de" : {
