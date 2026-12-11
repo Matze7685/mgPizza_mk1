@@ -2,7 +2,7 @@
 //  InfoView.swift
 //  mgPizza_mk1
 //
-//  Info: Version/Build, Pizzazähler aus den Teigrezepten und Changelog.
+//  Info: Version/Build, Pizzazähler aus Teigrezepten und Anlässen und Changelog.
 //
 
 import SwiftData
@@ -22,11 +22,11 @@ struct InfoView: View {
     var body: some View {
         List {
             Section {
-                PizzaCounterCard(stats: PizzaStats(recipes: recipes))
+                PizzaCounterCard(stats: PizzaStats(recipes: recipes, events: GuestEvenings.all))
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
             } footer: {
-                Text("Counts the dough balls (or Detroit pans) of all saved dough recipes.")
+                Text("Counts the dough balls (or Detroit pans) of all saved dough recipes, plus the pizzas of past events that no dough recipe covers.")
             }
 
             Section("App") {
@@ -57,24 +57,55 @@ struct PizzaStats {
     let flourKg: Double
     let biggest: RecipeSetupData?
     let perYear: [(year: Int, pizzas: Int)]
+    /// Vergangene Anlässe mit Pizzen
+    let events: Int
+    /// Pizzen aus Anlässen, die kein Teigrezept abdeckt (zusätzlich zu den Teiglingen gezählt)
+    let fromEvents: Int
 
-    init(recipes: [RecipeSetupData], now: Date = Date()) {
+    /// Pizzen eines Anlasses: feste Mengen oder die zuletzt abgeholten Gästebestellungen
+    static func pizzas(of event: GuestEvening) -> Int {
+        if let fixed = event.fixedCounts { return fixed.values.reduce(0) { $0 + max(0, $1) } }
+        return max(0, event.pizzaCount ?? 0)
+    }
+
+    init(recipes: [RecipeSetupData], events allEvents: [GuestEvening] = [], now: Date = Date()) {
         let calendar = Calendar.current
         let pizzas: (RecipeSetupData) -> Int = { max(0, Int($0.doughBallsCount.rounded())) }
         let year = calendar.component(.year, from: now)
 
-        total = recipes.reduce(0) { $0 + pizzas($1) }
+        // Anlässe: nur vergangene mit Pizzen. Hat jemand dafür einen Teig gemacht (gleicher Tag wie der Anlass
+        // oder Rezeptname beginnt mit dem Anlassnamen, z. B. über „Teig planen“), zählen nur die Pizzen,
+        // die über diesen Teig hinausgehen – so wird nichts doppelt gezählt.
+        let past = allEvents.filter { $0.isPast && Self.pizzas(of: $0) > 0 }.sorted { $0.date < $1.date }
+        var usedRecipes = Set<UUID>()
+        var extraByYear: [Int: Int] = [:]
+        for event in past {
+            let title = event.title.trimmingCharacters(in: .whitespaces)
+            let matching = recipes.filter { recipe in
+                !usedRecipes.contains(recipe.uid) &&
+                (calendar.isDate(recipe.dateSelection, inSameDayAs: event.date) ||
+                 (!title.isEmpty && recipe.name.lowercased().hasPrefix(title.lowercased())))
+            }
+            matching.forEach { usedRecipes.insert($0.uid) }
+            let extra = max(0, Self.pizzas(of: event) - matching.reduce(0) { $0 + pizzas($1) })
+            if extra > 0 { extraByYear[calendar.component(.year, from: event.date), default: 0] += extra }
+        }
+        events = past.count
+        fromEvents = extraByYear.values.reduce(0, +)
+
         detroit = recipes.filter(\.isDetroit).reduce(0) { $0 + pizzas($1) }
+        total = recipes.reduce(0) { $0 + pizzas($1) } + fromEvents
         round = total - detroit
         doughs = recipes.count
         thisYear = recipes.filter { calendar.component(.year, from: $0.createdAt) == year }.reduce(0) { $0 + pizzas($1) }
+            + (extraByYear[year] ?? 0)
         doughKg = recipes.reduce(0) { $0 + $1.totalDoughWeight } / 1000
         flourKg = recipes.reduce(0) { $0 + $1.flour } / 1000
         biggest = recipes.max { pizzas($0) < pizzas($1) }
 
-        let byYear = Dictionary(grouping: recipes) { calendar.component(.year, from: $0.createdAt) }
-        perYear = byYear.map { (year: $0.key, pizzas: $0.value.reduce(0) { $0 + pizzas($1) }) }
-            .sorted { $0.year > $1.year }
+        var byYear: [Int: Int] = extraByYear
+        for recipe in recipes { byYear[calendar.component(.year, from: recipe.createdAt), default: 0] += pizzas(recipe) }
+        perYear = byYear.map { (year: $0.key, pizzas: $0.value) }.sorted { $0.year > $1.year }
     }
 }
 
@@ -102,6 +133,10 @@ private struct PizzaCounterCard: View {
                 GridRow {
                     tile("\(stats.round)", "Round", "circle")
                     tile("\(stats.detroit)", "Detroit", "square")
+                }
+                GridRow {
+                    tile("\(stats.events)", "Past events", "party.popper")
+                    tile("\(stats.fromEvents)", "From events without dough", "plus.circle")
                 }
                 GridRow {
                     tile(stats.doughKg.formatted(.number.precision(.fractionLength(1))) + " kg", "Dough total", "shippingbox")
@@ -205,6 +240,10 @@ enum Changelog {
     }
 
     static let entries: [Entry] = [
+        Entry(version: "1.17", builds: "100", date: "11.12.26", title: "Pizzazähler mit Anlässen", changes: [
+            "Pizzazähler zählt jetzt auch die Pizzen vergangener Anlässe (Gästebestellungen oder feste Mengen) – aber nur, soweit kein Teigrezept für den Anlass sie schon abdeckt, damit nichts doppelt zählt",
+            "Neue Kacheln „Anlässe“ und „Aus Anlässen ohne Teig“; „Dieses Jahr“ und die Jahresübersicht enthalten die Anlass-Pizzen mit",
+        ]),
         Entry(version: "1.15", builds: "97", date: "06.12.26", title: "Eine Pizza pro Gast", changes: [
             "Gästeseite: keine Mengenauswahl mehr – jeder Gast wählt genau eine Pizza („Auswählen“, nochmal tippen wählt ab); weitere Personen bekommen einen eigenen Namen",
             "Gästeseite: „Bestellung abschicken“ sitzt in einer festen Leiste unten mit Name und gewählter Pizza; ausgegraut, solange keine Pizza gewählt ist",
