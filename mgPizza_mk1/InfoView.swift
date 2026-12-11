@@ -205,7 +205,8 @@ enum Changelog {
     }
 
     static let entries: [Entry] = [
-        Entry(version: "1.16", builds: "98", date: "09.12.26", title: "Widget-Farbe", changes: [
+        Entry(version: "1.16", builds: "98–99", date: "11.12.26", title: "Widget-Farbe", changes: [
+            "Zutaten nicht mehr doppelt: „Mozzarella“ und „Mozzarella (Fior di Latte)“ (und andere Schreibweisen derselben Zutat) gelten als eine Zutat – in „Neue Pizza“, „Belagmengen“ und auf der Gästeseite; gespeicherte Pizzen werden auf eine Schreibweise vereinheitlicht",
             "Einstellungen › Widget: Farbe des Homescreen-Widgets wählbar (Automatisch, Creme, Anthrazit, Tomatenrot, Basilikumgrün, Nachtblau) mit Vorschau",
             "Widget gut lesbar: Schrift- und Akzentfarben passen zu jeder Farbe (Kontrast mindestens 4,5 : 1); im Dunkelmodus keine weiße Schrift mehr auf hellem Beige",
         ]),

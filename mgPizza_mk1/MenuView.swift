@@ -89,6 +89,7 @@ struct EventsView: View {
             MenuPizza.seedIfNeeded(into: modelContext)
             MenuPizza.seedMoreIfNeeded(into: modelContext)
             MenuPizza.addGratedCheeseIfNeeded(into: modelContext)
+            MenuPizza.mergeDuplicateToppings(into: modelContext)
             // Vorbei: Einkaufsliste des Anlasses abschließen
             GuestEvenings.clearShoppingOfPastEvents(in: modelContext)
             reload()
