@@ -85,7 +85,10 @@ struct MenuSettingsView: View {
         .sheet(isPresented: $isShowingNewPizza) {
             NewPizzaSheet(pizzas: planPizzas, nextSortIndex: (pizzas.map(\.sortIndex).max() ?? 0) + 1)
         }
-        .onAppear { MenuPizza.addGratedCheeseIfNeeded(into: modelContext) }
+        .onAppear {
+            MenuPizza.addGratedCheeseIfNeeded(into: modelContext)
+            MenuPizza.mergeDuplicateToppings(into: modelContext)
+        }
         .sheet(item: $editingPizza) { pizza in
             MenuPizzaEditor(pizza: pizza)
         }
@@ -148,7 +151,7 @@ struct ToppingAmountsEditor: View {
     }
 
     private static func key(_ topping: Topping) -> String {
-        "\(topping.name.trimmingCharacters(in: .whitespaces).lowercased())|\(topping.unit)"
+        "\(MenuPizza.ingredientKey(topping.name))|\(topping.unit)"
     }
 
     private var groups: [ToppingGroup] {
@@ -244,8 +247,9 @@ struct NewPizzaSheet: View {
     @State private var choices: [Choice] = []
     @State private var didLoad = false
 
+    /// Gleiche Zutat in anderer Schreibweise („Mozzarella“ ↔ „Mozzarella (fior di latte)“) nur einmal anbieten
     private static func key(_ name: String, _ unit: String) -> String {
-        "\(name.trimmingCharacters(in: .whitespaces).lowercased())|\(unit)"
+        "\(MenuPizza.ingredientKey(name))|\(unit)"
     }
 
     /// Jede bisher verwendete Zutat einmal, mit der häufigsten Menge
