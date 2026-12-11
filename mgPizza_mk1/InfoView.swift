@@ -240,11 +240,18 @@ enum Changelog {
     }
 
     static let entries: [Entry] = [
-        Entry(version: "1.17", builds: "100", date: "11.12.26", title: "Pizzazähler mit Anlässen", changes: [
+        Entry(version: "1.18", builds: "101", date: "11.12.26", title: "Pizzazähler mit Anlässen", changes: [
             "Pizzazähler zählt jetzt auch die Pizzen vergangener Anlässe (Gästebestellungen oder feste Mengen) – aber nur, soweit kein Teigrezept für den Anlass sie schon abdeckt, damit nichts doppelt zählt",
             "Neue Kacheln „Anlässe“ und „Aus Anlässen ohne Teig“; „Dieses Jahr“ und die Jahresübersicht enthalten die Anlass-Pizzen mit",
         ]),
-        Entry(version: "1.16", builds: "98", date: "09.12.26", title: "Widget-Farbe", changes: [
+        Entry(version: "1.17", builds: "100", date: "11.12.26", title: "Speisekarte auf Englisch", changes: [
+            "Gästeseite auf Englisch: oben „Deutsch | English“ zum Umschalten; Handys mit englischer Sprache sehen sie gleich auf Englisch. Bestellungen kommen trotzdem auf Deutsch an",
+            "Einstellungen › Pizzen & Mengen › „Speisekarte auf Englisch“: alle Pizzen, Beschreibungen und Zutaten mit englischem Vorschlag, eigene Übersetzung eintragbar",
+            "Übersetzung: eingebaute Zutatenliste, sonst Apples Übersetzung auf dem iPhone (wenn Deutsch und Englisch geladen sind); Pizzanamen bleiben, wenn nichts eingetragen ist",
+            "„Speisekarte ohne Gästeseite senden“: auch als englischer Text und englisches PDF",
+        ]),
+        Entry(version: "1.16", builds: "98–99", date: "11.12.26", title: "Widget-Farbe", changes: [
+            "Zutaten nicht mehr doppelt: „Mozzarella“ und „Mozzarella (Fior di Latte)“ (und andere Schreibweisen derselben Zutat) gelten als eine Zutat – in „Neue Pizza“, „Belagmengen“ und auf der Gästeseite; gespeicherte Pizzen werden auf eine Schreibweise vereinheitlicht",
             "Einstellungen › Widget: Farbe des Homescreen-Widgets wählbar (Automatisch, Creme, Anthrazit, Tomatenrot, Basilikumgrün, Nachtblau) mit Vorschau",
             "Widget gut lesbar: Schrift- und Akzentfarben passen zu jeder Farbe (Kontrast mindestens 4,5 : 1); im Dunkelmodus keine weiße Schrift mehr auf hellem Beige",
         ]),

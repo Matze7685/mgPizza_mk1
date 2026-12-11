@@ -89,6 +89,7 @@ struct EventsView: View {
             MenuPizza.seedIfNeeded(into: modelContext)
             MenuPizza.seedMoreIfNeeded(into: modelContext)
             MenuPizza.addGratedCheeseIfNeeded(into: modelContext)
+            MenuPizza.mergeDuplicateToppings(into: modelContext)
             // Vorbei: Einkaufsliste des Anlasses abschließen
             GuestEvenings.clearShoppingOfPastEvents(in: modelContext)
             reload()
@@ -273,6 +274,8 @@ struct EventDetailView: View {
     @State private var confirmingDelete = false
     @State private var editingPizza: MenuPizza?
     @State private var pdfURL: URL?
+    @State private var englishPDFURL: URL?
+    @State private var englishMenu: [String: String] = [:]
     /// Pizzaabend-Assistent: vorbereitetes Teigrezept für diesen Anlass
     @State private var plannedDough: RecipeSetupData?
     /// Teig vorab: von Hand geänderte Anzahl Teiglinge (nil = Schätzung aus den Gästen)
@@ -403,7 +406,11 @@ struct EventDetailView: View {
                 setExtras(names, for: pizza)
             }
         }
-        .task(id: shareText) { pdfURL = MenuPDF.render(title: title, date: date, pizzas: eventPizzas) }
+        .task(id: shareText) {
+            pdfURL = MenuPDF.render(title: title, date: date, pizzas: eventPizzas)
+            englishMenu = await MenuEnglish.dictionary(for: eventPizzas, extra: [title])
+            englishPDFURL = MenuPDF.render(title: title, date: date, pizzas: eventPizzas, english: englishMenu)
+        }
         .alert("Rename guest", isPresented: Binding { renaming != nil } set: { if !$0 { renaming = nil } }) {
             TextField("Name", text: $renameText)
             Button("Cancel", role: .cancel) { renaming = nil }
@@ -606,6 +613,16 @@ struct EventDetailView: View {
                         Label("Send menu as PDF", systemImage: "doc.richtext")
                     }
                 }
+                Section("English") {
+                    ShareLink(item: englishShareText, subject: Text(englishMenu[title] ?? title)) {
+                        Label("Send menu in English as text", systemImage: "globe")
+                    }
+                    if let englishPDFURL {
+                        ShareLink(item: englishPDFURL) {
+                            Label("Send menu in English as PDF", systemImage: "globe")
+                        }
+                    }
+                }
             } label: {
                 Label("Send menu without guest page", systemImage: "square.and.arrow.up")
             }
@@ -763,6 +780,20 @@ struct EventDetailView: View {
         }
         lines.append("")
         lines.append(String(localized: "Please reply with number × count, e.g. “1×2, 3×1”. Thanks!"))
+        return lines.joined(separator: "\n")
+    }
+
+    /// Dieselbe Karte auf Englisch (Texte aus Einstellungen › Pizzen & Mengen › „English menu“)
+    private var englishShareText: String {
+        let en = { (text: String) in englishMenu[text] ?? text }
+        let english = Locale(identifier: "en_GB")
+        var lines = ["🍕 \(en(title)) – \(date.formatted(.dateTime.weekday(.wide).day().month().hour().minute().locale(english)))", ""]
+        for (index, pizza) in eventPizzas.enumerated() {
+            lines.append("\(index + 1). \(en(pizza.name))" + (pizza.info.isEmpty ? "" : " (\(en(pizza.info)))"))
+            if !pizza.toppings.isEmpty { lines.append("    " + pizza.toppings.map { en($0.name) }.joined(separator: ", ")) }
+        }
+        lines.append("")
+        lines.append(MenuPDF.englishReplyHint)
         return lines.joined(separator: "\n")
     }
 
@@ -945,12 +976,15 @@ struct EventDetailView: View {
     private func publish(quiet: Bool = false) async {
         isBusy = true; defer { isBusy = false }
         let text = intro.trimmingCharacters(in: .whitespacesAndNewlines)
-        let event = GuestEvent(title: title, date: date, guests: guests, pizzas: eventPizzas.map { pizza in
+        // Englische Texte für Gäste, die die Seite auf Englisch umschalten (Bestellungen bleiben deutsch)
+        let english = await MenuEnglish.dictionary(for: eventPizzas, extra: [title, text])
+        var event = GuestEvent(title: title, date: date, guests: guests, pizzas: eventPizzas.map { pizza in
             .init(name: pizza.name, info: pizza.info,
                   toppings: pizza.toppings.map { .init(name: $0.name, amount: $0.amount, unit: $0.unit) })
         }, intro: text.isEmpty ? nil : text, closed: ordersClosed ? true : nil, extras: MenuPizza.alwaysOfferedExtras,
            extraAmounts: ExtraDefaults.all.filter { !$0.name.trimmingCharacters(in: .whitespaces).isEmpty }
                .map { GuestEvent.Topping(name: $0.name.trimmingCharacters(in: .whitespaces), amount: $0.amount, unit: $0.unit) })
+        event.en = english.isEmpty ? nil : english
         let first = !isPublished
         do {
             try await service.publish(event, id: eventID)

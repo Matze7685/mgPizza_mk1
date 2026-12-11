@@ -57,6 +57,48 @@ extension MenuPizza {
             .trimmingCharacters(in: .whitespaces)
     }
 
+    /// Schlüssel für „dieselbe Zutat“ in Auswahllisten: übersetzt, klein, ohne Klammerzusatz und doppelte Leerzeichen.
+    /// „Mozzarella (fior di latte)“, „Mozzarella (Fior di Latte)“ und „Mozzarella“ ergeben alle „mozzarella“.
+    static func ingredientKey(_ name: String) -> String {
+        normalized(name.trimmingCharacters(in: .whitespaces))
+            .split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    }
+
+    /// Bereinigung gespeicherter Pizzen: Dieselbe Zutat bekommt auf allen Pizzen dieselbe Schreibweise (die häufigste),
+    /// und steht sie auf einer Pizza doppelt (gleiche Einheit), bleibt ein Eintrag mit der größeren Menge.
+    /// Läuft bei jedem Öffnen der Speisekarte; ändert nur etwas, wenn es Varianten gibt.
+    static func mergeDuplicateToppings(into context: ModelContext) {
+        let all = ((try? context.fetch(FetchDescriptor<MenuPizza>())) ?? []).filter { !$0.isGuestCustom }
+        var spellings: [String: [String: Int]] = [:]
+        for topping in all.flatMap(\.toppings) {
+            let key = ingredientKey(topping.name)
+            guard !key.isEmpty else { continue }
+            spellings[key, default: [:]][topping.name.trimmingCharacters(in: .whitespaces), default: 0] += 1
+        }
+        // Häufigste Schreibweise gewinnt, bei Gleichstand die längere (z. B. „Mozzarella (fior di latte)“)
+        let preferred = spellings.compactMapValues { counts in
+            counts.max { a, b in a.value != b.value ? a.value < b.value : (a.key.count, b.key) < (b.key.count, a.key) }?.key
+        }
+        var changed = false
+        for pizza in all {
+            var result: [Topping] = []
+            for var topping in pizza.toppings {
+                let key = ingredientKey(topping.name)
+                if let name = preferred[key], name != topping.name { topping.name = name }
+                if !key.isEmpty, let index = result.firstIndex(where: { ingredientKey($0.name) == key && $0.unit == topping.unit }) {
+                    result[index].amount = max(result[index].amount, topping.amount)
+                } else {
+                    result.append(topping)
+                }
+            }
+            if result != pizza.toppings {
+                pizza.toppings = result
+                changed = true
+            }
+        }
+        if changed { try? context.save() }
+    }
+
     /// „Tomatensauce“, „Tomato sauce“, „Pizzasauce“ …
     static func isTomatoSauce(_ name: String) -> Bool {
         let text = normalized(name).replacingOccurrences(of: " ", with: "")
