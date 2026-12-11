@@ -6352,16 +6352,6 @@
         }
       }
     },
-    "Counts the dough balls (or Detroit pans) of all saved dough recipes." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zählt die Teiglinge (bzw. Detroit-Bleche) aller gespeicherten Teigrezepte."
-          }
-        }
-      }
-    },
     "Version" : {
       "localizations" : {
         "de" : {
@@ -8648,6 +8638,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Die grauen Vorschläge werden automatisch verwendet. Trag nur dort etwas ein, wo du einen anderen englischen Text möchtest. Gäste schalten oben auf der Gästeseite zwischen Deutsch und English um; Bestellungen kommen immer auf Deutsch an."
+          }
+        }
+      }
+    },
+    "Counts the dough balls (or Detroit pans) of all saved dough recipes, plus the pizzas of past events that no dough recipe covers." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zählt die Teiglinge (bzw. Detroit-Bleche) aller gespeicherten Teigrezepte und dazu die Pizzen vergangener Anlässe, für die kein Teigrezept da ist."
+          }
+        }
+      }
+    },
+    "From events without dough" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus Anlässen ohne Teig"
+          }
+        }
+      }
+    },
+    "Past events" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anlässe"
           }
         }
       }
