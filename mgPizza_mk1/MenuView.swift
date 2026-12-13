@@ -380,6 +380,13 @@ struct EventDetailView: View {
             publishedAt = GuestEvenings.all.first { $0.id == evening.id }?.publishedAt
             // Bei festen Mengen keine Gästebestellungen übernehmen (würden die Mengen überschreiben)
             if isPublished && !isFixed { await loadOrders(updateShopping: false) }
+            // Englische Texte nachreichen: Karte vor dem Englisch-Update veröffentlicht oder Übersetzungen
+            // inzwischen geändert -> still neu veröffentlichen, damit die Gästeseite auf Englisch alles zeigt
+            if isPublished && !isPast && !isBusy {
+                let introText = intro.trimmingCharacters(in: .whitespacesAndNewlines)
+                let english = await MenuEnglish.dictionary(for: eventPizzas, extra: [title, introText])
+                if english != MenuEnglish.published(for: eventID) { await publish(quiet: true) }
+            }
             // Solange der Anlass offen ist, jede Minute neue Bestellungen holen (kein Knopfdruck nötig)
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(60))
@@ -988,6 +995,7 @@ struct EventDetailView: View {
         let first = !isPublished
         do {
             try await service.publish(event, id: eventID)
+            MenuEnglish.setPublished(english, for: eventID)
             var saved = current
             saved.publishedAt = .now
             GuestEvenings.upsert(saved)
