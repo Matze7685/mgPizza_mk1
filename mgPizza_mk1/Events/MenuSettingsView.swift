@@ -465,6 +465,16 @@ enum MenuEnglish {
         set { UserDefaults.standard.set(try? JSONEncoder().encode(newValue), forKey: key) }
     }
 
+    /// Zuletzt mit dem Anlass veröffentlichte englische Texte (um sie bei Änderungen nachzureichen)
+    static func published(for eventID: String) -> [String: String]? {
+        guard let data = UserDefaults.standard.data(forKey: "menuEnglishPublished_" + eventID) else { return nil }
+        return try? JSONDecoder().decode([String: String].self, from: data)
+    }
+
+    static func setPublished(_ english: [String: String], for eventID: String) {
+        UserDefaults.standard.set(try? JSONEncoder().encode(english), forKey: "menuEnglishPublished_" + eventID)
+    }
+
     static func setOverride(_ english: String, for german: String) {
         var dict = overrides
         let value = english.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -476,24 +486,70 @@ enum MenuEnglish {
         text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
     }
 
-    /// Häufige Zutaten und Beschreibungen (die Zusatzzutaten der App sind deutsch eingetragen)
+    /// Häufige Zutaten und Beschreibungen (die Zusatzzutaten der App sind deutsch eingetragen).
+    /// Dieselbe Liste steht auch in der Gästeseite (docs/index.html, GLOSSARY) – bei Änderungen beide pflegen.
     private static let glossary: [String: String] = [
-        "tomatensauce": "Tomato sauce", "tomatensoße": "Tomato sauce", "pizzasauce": "Pizza sauce",
-        "mozzarella": "Mozzarella", "reibekäse": "Grated cheese", "pizza-reibekäse": "Grated pizza cheese",
-        "ananas": "Pineapple", "champignons": "Mushrooms", "pilze": "Mushrooms", "oliven": "Olives",
-        "schwarze oliven": "Black olives", "mais": "Sweetcorn", "paprika": "Bell pepper", "speck": "Bacon",
-        "zwiebel": "Onion", "zwiebeln": "Onions", "rote zwiebel": "Red onion", "rucola": "Rocket",
-        "salami": "Salami", "scharfe salami": "Spicy salami", "schinken": "Ham", "kochschinken": "Cooked ham",
-        "rohschinken": "Cured ham", "parmaschinken": "Parma ham", "thunfisch": "Tuna", "knoblauch": "Garlic",
-        "parmesan": "Parmesan", "gorgonzola": "Gorgonzola", "basilikum": "Basil", "frisches basilikum": "Fresh basil",
-        "artischocken": "Artichokes", "peperoni": "Chilli peppers", "dönerfleisch": "Doner meat",
-        "tomaten": "Tomatoes", "kirschtomaten": "Cherry tomatoes", "ei": "Egg", "chili": "Chilli",
-        "chiliflocken": "Chilli flakes", "olivenöl": "Olive oil", "oregano": "Oregano", "spinat": "Spinach",
-        "sardellen": "Anchovies", "kapern": "Capers", "zucchini": "Courgette", "aubergine": "Aubergine",
-        "hähnchen": "Chicken", "jalapeños": "Jalapeños", "feta": "Feta", "ricotta": "Ricotta",
-        "burrata": "Burrata", "honig": "Honey", "trüffel": "Truffle", "eigene pizza": "Your own pizza",
-        "scharf": "Spicy", "ohne käse": "Without cheese", "ohne tomate": "Without tomato", "der klassiker": "The classic",
+        "tomatensauce": "Tomato sauce", "tomatensoße": "Tomato sauce", "tomatensosse": "Tomato sauce",
+        "pizzasauce": "Pizza sauce", "pizzasoße": "Pizza sauce", "sauce": "Sauce", "soße": "Sauce",
+        "mozzarella": "Mozzarella", "büffelmozzarella": "Buffalo mozzarella", "fior di latte": "Fior di latte",
+        "reibekäse": "Grated cheese", "pizza-reibekäse": "Grated pizza cheese", "pizzakäse": "Pizza cheese",
+        "käse": "Cheese", "bergkäse": "Mountain cheese", "ziegenkäse": "Goat cheese", "schafskäse": "Sheep's cheese",
+        "frischkäse": "Cream cheese", "emmentaler": "Emmental", "gouda": "Gouda", "cheddar": "Cheddar",
+        "pecorino": "Pecorino", "scamorza": "Scamorza", "provolone": "Provolone", "stracciatella": "Stracciatella",
+        "ananas": "Pineapple", "champignons": "Mushrooms", "pilze": "Mushrooms", "steinpilze": "Porcini",
+        "oliven": "Olives", "schwarze oliven": "Black olives", "grüne oliven": "Green olives", "mais": "Sweetcorn",
+        "paprika": "Bell pepper", "speck": "Bacon", "bauchspeck": "Pork belly", "zwiebel": "Onion",
+        "zwiebeln": "Onions", "rote zwiebel": "Red onion", "rote zwiebeln": "Red onions",
+        "röstzwiebeln": "Crispy onions", "frühlingszwiebeln": "Spring onions", "rucola": "Rocket", "salami": "Salami",
+        "scharfe salami": "Spicy salami", "schinken": "Ham", "kochschinken": "Cooked ham", "rohschinken": "Cured ham",
+        "parmaschinken": "Parma ham", "prosciutto": "Prosciutto", "prosciutto cotto": "Prosciutto cotto",
+        "prosciutto crudo": "Prosciutto crudo", "thunfisch": "Tuna", "knoblauch": "Garlic",
+        "knoblauchöl": "Garlic oil", "parmesan": "Parmesan", "gorgonzola": "Gorgonzola", "basilikum": "Basil",
+        "frisches basilikum": "Fresh basil", "artischocken": "Artichokes", "artischockenherzen": "Artichoke hearts",
+        "peperoni": "Chilli peppers", "pfefferoni": "Chilli peppers", "peperoncini": "Peperoncini",
+        "dönerfleisch": "Doner meat", "tomaten": "Tomatoes", "tomate": "Tomato", "kirschtomaten": "Cherry tomatoes",
+        "cocktailtomaten": "Cherry tomatoes", "getrocknete tomaten": "Sun-dried tomatoes", "ei": "Egg",
+        "eier": "Eggs", "spiegelei": "Fried egg", "chili": "Chilli", "chiliflocken": "Chilli flakes",
+        "chiliöl": "Chilli oil", "olivenöl": "Olive oil", "öl": "Oil", "oregano": "Oregano", "thymian": "Thyme",
+        "rosmarin": "Rosemary", "petersilie": "Parsley", "pfeffer": "Pepper", "salz": "Salt", "meersalz": "Sea salt",
+        "spinat": "Spinach", "babyspinat": "Baby spinach", "sardellen": "Anchovies", "kapern": "Capers",
+        "zucchini": "Courgette", "aubergine": "Aubergine", "auberginen": "Aubergines", "brokkoli": "Broccoli",
+        "hähnchen": "Chicken", "hühnchen": "Chicken", "hähnchenbrust": "Chicken breast", "jalapeños": "Jalapeños",
+        "jalapenos": "Jalapeños", "feta": "Feta", "ricotta": "Ricotta", "burrata": "Burrata", "honig": "Honey",
+        "trüffel": "Truffle", "trüffelöl": "Truffle oil", "trüffelcreme": "Truffle cream", "pesto": "Pesto",
+        "basilikumpesto": "Basil pesto", "walnüsse": "Walnuts", "pinienkerne": "Pine nuts", "birne": "Pear",
+        "birnen": "Pears", "feigen": "Figs", "rinderhack": "Minced beef", "hackfleisch": "Minced meat",
+        "wurst": "Sausage", "salsiccia": "Salsiccia", "nduja": "Nduja", "'nduja": "'Nduja",
+        "mortadella": "Mortadella", "pistazien": "Pistachios", "pistaziencreme": "Pistachio cream",
+        "kartoffeln": "Potatoes", "kartoffel": "Potato", "lauch": "Leek", "garnelen": "Prawns", "shrimps": "Shrimps",
+        "meeresfrüchte": "Seafood", "lachs": "Salmon", "räucherlachs": "Smoked salmon", "muscheln": "Mussels",
+        "crème fraîche": "Crème fraîche", "creme fraiche": "Crème fraîche", "sauerrahm": "Sour cream",
+        "schmand": "Sour cream", "zitrone": "Lemon", "zitronenschale": "Lemon zest", "balsamico": "Balsamic",
+        "balsamicocreme": "Balsamic glaze", "bbq-sauce": "BBQ sauce", "barbecuesauce": "BBQ sauce",
+        "pfirsich": "Peach", "eigene pizza": "Your own pizza", "scharf": "Spicy", "ohne käse": "Without cheese",
+        "ohne tomate": "Without tomato", "der klassiker": "The classic", "klassiker": "Classic",
         "vegetarisch": "Vegetarian", "vegan": "Vegan", "pizzaabend": "Pizza night", "speisekarte": "Menu",
+    ]
+
+    /// Einzelwörter für zusammengesetzte Zutaten („frischer Basilikum“, „Rote Zwiebeln und Speck“), wie WORDS in docs/index.html
+    private static let words: [String: String] = [
+        "frisch": "fresh", "frische": "fresh", "frischer": "fresh", "frisches": "fresh", "frischen": "fresh",
+        "rot": "red", "rote": "red", "roter": "red", "rotes": "red", "roten": "red", "grün": "green",
+        "grüne": "green", "grüner": "green", "grünes": "green", "grünen": "green", "gelbe": "yellow",
+        "gelber": "yellow", "schwarze": "black", "schwarzer": "black", "scharf": "spicy", "scharfe": "spicy",
+        "scharfer": "spicy", "scharfes": "spicy", "scharfen": "spicy", "mild": "mild", "milde": "mild",
+        "milder": "mild", "würzig": "spicy", "würzige": "spicy", "getrocknet": "dried", "getrocknete": "dried",
+        "getrockneter": "dried", "geräuchert": "smoked", "geräucherte": "smoked", "geräucherter": "smoked",
+        "gegrillt": "grilled", "gegrillte": "grilled", "gegrillter": "grilled", "geröstet": "roasted",
+        "geröstete": "roasted", "gerösteter": "roasted", "gebraten": "fried", "gebratene": "fried",
+        "karamellisiert": "caramelised", "karamellisierte": "caramelised", "eingelegt": "pickled",
+        "eingelegte": "pickled", "gehobelt": "shaved", "gehobelter": "shaved", "gerieben": "grated",
+        "geriebener": "grated", "italienisch": "Italian", "italienische": "Italian", "italienischer": "Italian",
+        "hausgemacht": "homemade", "hausgemachte": "homemade", "hausgemachter": "homemade", "weiß": "white",
+        "weiße": "white", "weißer": "white", "dünn": "thin", "dünne": "thin", "klein": "small", "kleine": "small",
+        "halbe": "half", "extra": "extra", "viel": "lots of", "wenig": "a little", "und": "and", "mit": "with",
+        "ohne": "without", "oder": "or", "auf": "on", "vom": "from the", "aus": "from", "nach": "after", "dem": "the",
+        "der": "the", "die": "the", "das": "the", "art": "style",
     ]
 
     /// Deutsche Übersetzungen der App rückwärts: „Kochschinken“ -> „Cooked ham“ (Belag der Startpizzen)
@@ -517,11 +573,29 @@ enum MenuEnglish {
         // Klammerzusatz („Mozzarella (Fior di Latte)“): Wort davor übersetzen, Zusatz behalten
         if let open = german.firstIndex(of: "("), open > german.startIndex {
             let head = String(german[..<open])
-            if let word = glossary[normalized(head)] ?? fromCatalog[normalized(head)] {
+            if let word = glossary[normalized(head)] ?? fromCatalog[normalized(head)] ?? wordByWord(head) {
                 return word + " " + german[open...]
             }
         }
-        return nil
+        return wordByWord(german)
+    }
+
+    /// Wort für Wort übersetzen, nur wenn jedes Wort bekannt ist; sonst nil
+    private static func wordByWord(_ german: String) -> String? {
+        let parts = normalized(german).split(whereSeparator: \.isWhitespace).map(String.init)
+        guard parts.count >= 2 else { return nil }
+        var out: [String] = []
+        for part in parts {
+            var bare = part
+            var tail = ""
+            while let last = bare.last, last == "," || last == ";" { tail = String(last) + tail; bare.removeLast() }
+            guard let word = glossary[bare].map({ $0.lowercased() }) ?? words[bare] else { return nil }
+            out.append(word + tail)
+        }
+        let english = out.joined(separator: " ")
+        let trimmed = german.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let first = trimmed.first, first.isUppercase else { return english }
+        return english.prefix(1).uppercased() + english.dropFirst()
     }
 
     /// Übersetzung auf dem Gerät (Apple Translation), nur wenn Deutsch und Englisch schon geladen sind.
@@ -563,11 +637,21 @@ enum MenuEnglish {
         let names = Set(pizzas.map { normalized($0.name) })
         var out: [String: String] = [:]
         var unknown: [String] = []
-        for text in menuTexts(of: pizzas) + extra where !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        // Jede Schreibweise einzeln (die Gästeseite sucht den Text so, wie er auf der Karte steht)
+        var texts: [String] = []
+        var seen = Set<String>()
+        func add(_ text: String) {
+            let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !trimmed.isEmpty, seen.insert(trimmed).inserted { texts.append(trimmed) }
+        }
+        for pizza in pizzas { add(pizza.name); add(pizza.info); pizza.toppings.forEach { add($0.name) } }
+        (menuTexts(of: pizzas) + extra).forEach(add)
+        for text in texts {
             if let word = known(text) { out[text] = word }
             else if !names.contains(normalized(text)) { unknown.append(text) }
         }
-        for (text, english) in await machineTranslate(unknown) { out[text] = english }
+        let translated = await machineTranslate(unknown)
+        for (text, english) in translated { out[text] = english }
         return out.filter { $0.key != $0.value }
     }
 }

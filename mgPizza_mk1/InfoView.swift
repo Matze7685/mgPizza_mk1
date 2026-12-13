@@ -240,6 +240,11 @@ enum Changelog {
     }
 
     static let entries: [Entry] = [
+        Entry(version: "1.19", builds: "102", date: "13.12.26", title: "Zutaten auf Englisch", changes: [
+            "Gästeseite auf Englisch: Zutaten und Extras werden jetzt übersetzt – auch ohne Apples Übersetzung auf dem iPhone und auch bei Karten, die vor dem Englisch-Update veröffentlicht wurden",
+            "Viel größere eingebaute Zutatenliste; zusammengesetzte Zutaten wie „frischer Basilikum“ oder „Rote Zwiebeln und Speck“ werden Wort für Wort übersetzt, Groß-/Kleinschreibung und andere Schreibweisen spielen keine Rolle mehr",
+            "Ändern sich die englischen Texte, schickt die App sie beim Öffnen des Anlasses von selbst an die Gästeseite",
+        ]),
         Entry(version: "1.18", builds: "101", date: "11.12.26", title: "Pizzazähler mit Anlässen", changes: [
             "Pizzazähler zählt jetzt auch die Pizzen vergangener Anlässe (Gästebestellungen oder feste Mengen) – aber nur, soweit kein Teigrezept für den Anlass sie schon abdeckt, damit nichts doppelt zählt",
             "Neue Kacheln „Anlässe“ und „Aus Anlässen ohne Teig“; „Dieses Jahr“ und die Jahresübersicht enthalten die Anlass-Pizzen mit",

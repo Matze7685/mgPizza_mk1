@@ -98,8 +98,41 @@ let lang = pickLang();
 document.documentElement.lang = lang;
 // L(deutsch, englisch): fester Text der Seite
 const L = (de, en) => lang === "en" ? en : de;
-// T(text): Text der Karte (Pizza, Beschreibung, Zutat) – Englisch kommt aus der App (event.en), gespeichert wird immer Deutsch
-const T = s => (lang === "en" && event && event.en && event.en[s]) || s;
+// Eingebaute englische Zutatenliste: greift, wenn die App für einen Text nichts mitgeschickt hat
+// (z. B. Karte vor dem Englisch-Update veröffentlicht oder Zutat ohne Übersetzung auf dem iPhone)
+const GLOSSARY = {"tomatensauce":"Tomato sauce","tomatensoße":"Tomato sauce","tomatensosse":"Tomato sauce","pizzasauce":"Pizza sauce","pizzasoße":"Pizza sauce","sauce":"Sauce","soße":"Sauce","mozzarella":"Mozzarella","büffelmozzarella":"Buffalo mozzarella","fior di latte":"Fior di latte","reibekäse":"Grated cheese","pizza-reibekäse":"Grated pizza cheese","pizzakäse":"Pizza cheese","käse":"Cheese","bergkäse":"Mountain cheese","ziegenkäse":"Goat cheese","schafskäse":"Sheep's cheese","frischkäse":"Cream cheese","emmentaler":"Emmental","gouda":"Gouda","cheddar":"Cheddar","pecorino":"Pecorino","scamorza":"Scamorza","provolone":"Provolone","stracciatella":"Stracciatella","ananas":"Pineapple","champignons":"Mushrooms","pilze":"Mushrooms","steinpilze":"Porcini","oliven":"Olives","schwarze oliven":"Black olives","grüne oliven":"Green olives","mais":"Sweetcorn","paprika":"Bell pepper","speck":"Bacon","bauchspeck":"Pork belly","zwiebel":"Onion","zwiebeln":"Onions","rote zwiebel":"Red onion","rote zwiebeln":"Red onions","röstzwiebeln":"Crispy onions","frühlingszwiebeln":"Spring onions","rucola":"Rocket","salami":"Salami","scharfe salami":"Spicy salami","schinken":"Ham","kochschinken":"Cooked ham","rohschinken":"Cured ham","parmaschinken":"Parma ham","prosciutto":"Prosciutto","prosciutto cotto":"Prosciutto cotto","prosciutto crudo":"Prosciutto crudo","thunfisch":"Tuna","knoblauch":"Garlic","knoblauchöl":"Garlic oil","parmesan":"Parmesan","gorgonzola":"Gorgonzola","basilikum":"Basil","frisches basilikum":"Fresh basil","artischocken":"Artichokes","artischockenherzen":"Artichoke hearts","peperoni":"Chilli peppers","pfefferoni":"Chilli peppers","peperoncini":"Peperoncini","dönerfleisch":"Doner meat","tomaten":"Tomatoes","tomate":"Tomato","kirschtomaten":"Cherry tomatoes","cocktailtomaten":"Cherry tomatoes","getrocknete tomaten":"Sun-dried tomatoes","ei":"Egg","eier":"Eggs","spiegelei":"Fried egg","chili":"Chilli","chiliflocken":"Chilli flakes","chiliöl":"Chilli oil","olivenöl":"Olive oil","öl":"Oil","oregano":"Oregano","thymian":"Thyme","rosmarin":"Rosemary","petersilie":"Parsley","pfeffer":"Pepper","salz":"Salt","meersalz":"Sea salt","spinat":"Spinach","babyspinat":"Baby spinach","sardellen":"Anchovies","kapern":"Capers","zucchini":"Courgette","aubergine":"Aubergine","auberginen":"Aubergines","brokkoli":"Broccoli","hähnchen":"Chicken","hühnchen":"Chicken","hähnchenbrust":"Chicken breast","jalapeños":"Jalapeños","jalapenos":"Jalapeños","feta":"Feta","ricotta":"Ricotta","burrata":"Burrata","honig":"Honey","trüffel":"Truffle","trüffelöl":"Truffle oil","trüffelcreme":"Truffle cream","pesto":"Pesto","basilikumpesto":"Basil pesto","walnüsse":"Walnuts","pinienkerne":"Pine nuts","birne":"Pear","birnen":"Pears","feigen":"Figs","rinderhack":"Minced beef","hackfleisch":"Minced meat","wurst":"Sausage","salsiccia":"Salsiccia","nduja":"Nduja","'nduja":"'Nduja","mortadella":"Mortadella","pistazien":"Pistachios","pistaziencreme":"Pistachio cream","kartoffeln":"Potatoes","kartoffel":"Potato","lauch":"Leek","garnelen":"Prawns","shrimps":"Shrimps","meeresfrüchte":"Seafood","lachs":"Salmon","räucherlachs":"Smoked salmon","muscheln":"Mussels","crème fraîche":"Crème fraîche","creme fraiche":"Crème fraîche","sauerrahm":"Sour cream","schmand":"Sour cream","zitrone":"Lemon","zitronenschale":"Lemon zest","balsamico":"Balsamic","balsamicocreme":"Balsamic glaze","bbq-sauce":"BBQ sauce","barbecuesauce":"BBQ sauce","pfirsich":"Peach","eigene pizza":"Your own pizza","scharf":"Spicy","ohne käse":"Without cheese","ohne tomate":"Without tomato","der klassiker":"The classic","klassiker":"Classic","vegetarisch":"Vegetarian","vegan":"Vegan","pizzaabend":"Pizza night","speisekarte":"Menu"};
+const WORDS = {"frisch":"fresh","frische":"fresh","frischer":"fresh","frisches":"fresh","frischen":"fresh","rot":"red","rote":"red","roter":"red","rotes":"red","roten":"red","grün":"green","grüne":"green","grüner":"green","grünes":"green","grünen":"green","gelbe":"yellow","gelber":"yellow","schwarze":"black","schwarzer":"black","scharf":"spicy","scharfe":"spicy","scharfer":"spicy","scharfes":"spicy","scharfen":"spicy","mild":"mild","milde":"mild","milder":"mild","würzig":"spicy","würzige":"spicy","getrocknet":"dried","getrocknete":"dried","getrockneter":"dried","geräuchert":"smoked","geräucherte":"smoked","geräucherter":"smoked","gegrillt":"grilled","gegrillte":"grilled","gegrillter":"grilled","geröstet":"roasted","geröstete":"roasted","gerösteter":"roasted","gebraten":"fried","gebratene":"fried","karamellisiert":"caramelised","karamellisierte":"caramelised","eingelegt":"pickled","eingelegte":"pickled","gehobelt":"shaved","gehobelter":"shaved","gerieben":"grated","geriebener":"grated","italienisch":"Italian","italienische":"Italian","italienischer":"Italian","hausgemacht":"homemade","hausgemachte":"homemade","hausgemachter":"homemade","weiß":"white","weiße":"white","weißer":"white","dünn":"thin","dünne":"thin","klein":"small","kleine":"small","halbe":"half","extra":"extra","viel":"lots of","wenig":"a little","und":"and","mit":"with","ohne":"without","oder":"or","auf":"on","vom":"from the","aus":"from","nach":"after","dem":"the","der":"the","die":"the","das":"the","art":"style"};
+const norm = s => String(s == null ? "" : s).trim().toLowerCase().replace(/\s+/g, " ");
+const upperFirst = (src, en) => /^[A-ZÄÖÜ]/.test(String(src).trim()) ? en.charAt(0).toUpperCase() + en.slice(1) : en;
+function autoEnglish(s) {
+  const k = norm(s);
+  if (!k) return null;
+  if (GLOSSARY[k]) return upperFirst(s, GLOSSARY[k]);
+  // Klammerzusatz („Mozzarella (Fior di Latte)“): Teil davor übersetzen, Zusatz übersetzen oder behalten
+  const m = String(s).match(/^([^(]+?)\s*\((.*)\)\s*$/);
+  if (m) { const head = autoEnglish(m[1]), inner = autoEnglish(m[2]); if (head) return `${head} (${inner && norm(inner) !== norm(m[2]) ? inner : m[2]})`; }
+  // Wort für Wort („frischer Basilikum“, „Rote Zwiebeln und Speck“) – nur wenn jedes Wort bekannt ist
+  const words = k.split(" ");
+  if (words.length < 2) return null;
+  const out = [];
+  for (const w of words) {
+    const bare = w.replace(/[,;]+$/, ""), tail = w.slice(bare.length);
+    const en = GLOSSARY[bare] ? GLOSSARY[bare].toLowerCase() : WORDS[bare];
+    if (!en) return null;
+    out.push(en + tail);
+  }
+  return upperFirst(s, out.join(" "));
+}
+// T(text): Text der Karte (Pizza, Beschreibung, Zutat) – Englisch kommt aus der App (event.en), sonst aus der
+// eingebauten Liste; unbekannte Texte bleiben deutsch. Gespeichert wird immer Deutsch.
+let enSource = null, enNorm = {};
+const T = s => {
+  if (lang !== "en" || s == null) return s;
+  const en = (event && event.en) || {};
+  if (en[s]) return en[s];
+  if (enSource !== en) { enSource = en; enNorm = {}; for (const key in en) enNorm[norm(key)] = en[key]; }
+  return enNorm[norm(s)] || autoEnglish(s) || s;
+};
 const ownPizza = () => L("Eigene Pizza", T("Eigene Pizza") === "Eigene Pizza" ? "Your own pizza" : T("Eigene Pizza"));
 let redraw = () => {};   // zeichnet die aktuelle Ansicht nach dem Umschalten der Sprache neu
 function setLang(l) {
